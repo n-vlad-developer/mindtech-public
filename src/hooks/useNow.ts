@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 /** Refresh time-based form limits even when the guest leaves a modal open. */
 export function useNow() {

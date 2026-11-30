@@ -5,7 +5,7 @@
  */
 :root {
   /* Brand */
-  --q1-accent: #CAE213;
+  --q1-accent: #cae213;
   --q1-accent-hover: var(--q1-accent);
   --q1-accent-ink: #141600;
   --q1-accent-soft: rgb(202 226 19 / 0.12);

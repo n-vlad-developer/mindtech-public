@@ -44,12 +44,14 @@ export function SearchField({ value, onChange, className }: SearchFieldProps) {
         spellCheck={false}
         maxLength={200}
         placeholder={
-          (window.location.pathname !== '/' || window.location.hash.startsWith("#/restaurant/"))
+          window.location.pathname !== "/" || window.location.hash.startsWith("#/restaurant/")
             ? tr("Найти блюдо в меню")
             : t.search.placeholder
         }
         aria-label={
-          (window.location.pathname !== '/' || window.location.hash.startsWith("#/restaurant/")) ? tr("Поиск блюд") : t.search.label
+          window.location.pathname !== "/" || window.location.hash.startsWith("#/restaurant/")
+            ? tr("Поиск блюд")
+            : t.search.label
         }
         value={value}
         onChange={(event) => onChange(event.target.value)}

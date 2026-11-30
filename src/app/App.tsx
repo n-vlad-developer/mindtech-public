@@ -17,7 +17,9 @@ function Shell({ slug }: { slug: string }) {
   const { t } = useI18n();
   const { state, retry } = useRestaurants();
   const splash = useSplash(state.status === "loading");
-  const [query, setQuery] = useState(()=>new URLSearchParams(location.search).get("q")?.slice(0,200)||"");
+  const [query, setQuery] = useState(
+    () => new URLSearchParams(location.search).get("q")?.slice(0, 200) || "",
+  );
   useEffect(() => {
     const navigate = () => {
       setQuery("");

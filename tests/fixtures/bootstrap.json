@@ -4,10 +4,7 @@
   "pickup": {
     "available": true,
     "reason": null,
-    "payment_methods": [
-      "card",
-      "cash"
-    ],
+    "payment_methods": ["card", "cash"],
     "discount_percent": 10,
     "timezone": "Asia/Almaty"
   },

@@ -102,58 +102,80 @@ test("conflicts do not blindly retry create", async () => {
   assert.equal(creates, 1);
 });
 
-
 test("opening hours use venue timezone and handle midnight closing", () => {
- const schedule=[{weekday:4,closed:false,opens:"09:00:00",closes:"00:00:00"},{weekday:5,closed:true,opens:"09:00:00",closes:"18:00:00"}];
- assert.deepEqual(openingStatus(schedule,"Asia/Almaty",Date.parse("2026-11-27T23:55:00+05:00")),{closed:false,remaining:5});
- assert.equal(openingStatus(schedule,"Asia/Almaty",Date.parse("2026-11-28T00:00:00+05:00")).closed,true);
- schedule[0].closes="02:00:00";
- assert.deepEqual(openingStatus(schedule,"Asia/Almaty",Date.parse("2026-11-28T01:55:00+05:00")),{closed:false,remaining:5});
- assert.equal(openingStatus([],"Asia/Almaty",Date.now()),null);
- assert.equal(openingStatus(schedule,"invalid",Date.now()),null);
+  const schedule = [
+    { weekday: 4, closed: false, opens: "09:00:00", closes: "00:00:00" },
+    { weekday: 5, closed: true, opens: "09:00:00", closes: "18:00:00" },
+  ];
+  assert.deepEqual(
+    openingStatus(schedule, "Asia/Almaty", Date.parse("2026-11-27T23:55:00+05:00")),
+    { closed: false, remaining: 5 },
+  );
+  assert.equal(
+    openingStatus(schedule, "Asia/Almaty", Date.parse("2026-11-28T00:00:00+05:00")).closed,
+    true,
+  );
+  schedule[0].closes = "02:00:00";
+  assert.deepEqual(
+    openingStatus(schedule, "Asia/Almaty", Date.parse("2026-11-28T01:55:00+05:00")),
+    { closed: false, remaining: 5 },
+  );
+  assert.equal(openingStatus([], "Asia/Almaty", Date.now()), null);
+  assert.equal(openingStatus(schedule, "invalid", Date.now()), null);
 });
 
-test("cuisine labels translate and do not repeat the suffix",()=>{
- assert.equal(cuisineLabel("Европейская кухня","ru"),"Европейская кухня");
- assert.equal(cuisineLabel("Европейская","en"),"European cuisine");
- assert.equal(cuisineLabel("Европейская","kk"),"Еуропалық асханасы");
- assert.equal(cuisineLabel("Европейская","zh"),"欧洲菜系");
+test("cuisine labels translate and do not repeat the suffix", () => {
+  assert.equal(cuisineLabel("Европейская кухня", "ru"), "Европейская кухня");
+  assert.equal(cuisineLabel("Европейская", "en"), "European cuisine");
+  assert.equal(cuisineLabel("Европейская", "kk"), "Еуропалық асханасы");
+  assert.equal(cuisineLabel("Европейская", "zh"), "欧洲菜系");
 });
 
-test("local menu dictionary normalizes source and supports four locales",()=>{
- assert.equal(translateBackendText("  ОСНОВНОЕ   МЕНЮ ","en"),"Main menu");
- assert.equal(translateBackendText("Latte","zh"),"拿铁");
- assert.equal(translateBackendText("Латте","kk"),"Латте");
- assert.equal(translateBackendText("Unknown seasonal dish","en"),"Unknown seasonal dish");
+test("local menu dictionary normalizes source and supports four locales", () => {
+  assert.equal(translateBackendText("  ОСНОВНОЕ   МЕНЮ ", "en"), "Main menu");
+  assert.equal(translateBackendText("Latte", "zh"), "拿铁");
+  assert.equal(translateBackendText("Латте", "kk"), "Латте");
+  assert.equal(translateBackendText("Unknown seasonal dish", "en"), "Unknown seasonal dish");
 });
 
-test("public cover is authoritative, including empty values",()=>{
- assert.equal(venueCover({cover_url:"https://test.mindtech.kz/media/cover.webp",background:"https://test.mindtech.kz/media/old.webp"}),"https://test.mindtech.kz/media/cover.webp");
- assert.equal(venueCover({cover_url:"",background:"/media/qr.webp"}),"");
- assert.equal(venueCover({cover_url:null,background:"/media/qr.webp"}),"");
- assert.equal(venueCover({background:"https://test.mindtech.kz/media/legacy.webp"}),"https://test.mindtech.kz/media/legacy.webp");
+test("public cover is authoritative, including empty values", () => {
+  assert.equal(
+    venueCover({
+      cover_url: "https://test.mindtech.kz/media/cover.webp",
+      background: "https://test.mindtech.kz/media/old.webp",
+    }),
+    "https://test.mindtech.kz/media/cover.webp",
+  );
+  assert.equal(venueCover({ cover_url: "", background: "/media/qr.webp" }), "");
+  assert.equal(venueCover({ cover_url: null, background: "/media/qr.webp" }), "");
+  assert.equal(
+    venueCover({ background: "https://test.mindtech.kz/media/legacy.webp" }),
+    "https://test.mindtech.kz/media/legacy.webp",
+  );
 });
-test("booking requests only include arrival; future is validated",()=>{
- const now=Date.parse("2026-11-28T00:00:00Z");
- const request=math.arrivalRequest("2026-12-20T19:00","Asia/Almaty",now);
- assert.deepEqual(Object.keys(request),["starts_at"]);
- assert.equal(Date.parse(request.starts_at),Date.parse("2026-12-20T19:00:00+05:00"));
- assert.throws(()=>math.arrivalRequest("2026-11-27T19:00","Asia/Almaty",now));
- for(const status of ["pending","confirmed","seated"]) assert.equal(math.reservationTerminal(status),false);
- for(const status of ["completed","cancelled","declined"]) assert.equal(math.reservationTerminal(status),true);
+test("booking requests only include arrival; future is validated", () => {
+  const now = Date.parse("2026-11-28T00:00:00Z");
+  const request = math.arrivalRequest("2026-12-20T19:00", "Asia/Almaty", now);
+  assert.deepEqual(Object.keys(request), ["starts_at"]);
+  assert.equal(Date.parse(request.starts_at), Date.parse("2026-12-20T19:00:00+05:00"));
+  assert.throws(() => math.arrivalRequest("2026-11-27T19:00", "Asia/Almaty", now));
+  for (const status of ["pending", "confirmed", "seated"])
+    assert.equal(math.reservationTerminal(status), false);
+  for (const status of ["completed", "cancelled", "declined"])
+    assert.equal(math.reservationTerminal(status), true);
 });
 
-test("phone mask normalizes pasted numbers and maps cursor by digits",()=>{
- for(const value of ["+7 (777) 890 88-77","8 (777) 890-88-77","7778908877"]){
-  const digits=phone.phoneDigits(value);
-  assert.equal(digits,"7778908877");
-  assert.equal(phone.formatPhone(digits),"(777) 890 88-77");
- }
- assert.equal(phone.formatPhone(""),"");
- assert.equal(phone.formatPhone("7778"),"(777) 8");
- const formatted=phone.formatPhone("7778908877");
- assert.equal(phone.phoneCaret(formatted,3),4);
- assert.equal(phone.phoneCaret(formatted,4),7);
- assert.equal(phone.phoneCaret(formatted,10),15);
- assert.equal("+7"+phone.phoneDigits(formatted),"+77778908877");
+test("phone mask normalizes pasted numbers and maps cursor by digits", () => {
+  for (const value of ["+7 (777) 890 88-77", "8 (777) 890-88-77", "7778908877"]) {
+    const digits = phone.phoneDigits(value);
+    assert.equal(digits, "7778908877");
+    assert.equal(phone.formatPhone(digits), "(777) 890 88-77");
+  }
+  assert.equal(phone.formatPhone(""), "");
+  assert.equal(phone.formatPhone("7778"), "(777) 8");
+  const formatted = phone.formatPhone("7778908877");
+  assert.equal(phone.phoneCaret(formatted, 3), 4);
+  assert.equal(phone.phoneCaret(formatted, 4), 7);
+  assert.equal(phone.phoneCaret(formatted, 10), 15);
+  assert.equal("+7" + phone.phoneDigits(formatted), "+77778908877");
 });
