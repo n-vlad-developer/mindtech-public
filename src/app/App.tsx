@@ -1,6 +1,6 @@
 import { writeLastVenue } from "../services/cartStorage";
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CommerceProvider } from "../components/commerce/CommerceProvider";
 import { MenuPage } from "../pages/MenuPage";
 import { Footer } from "../components/layout/Footer";
@@ -11,15 +11,30 @@ import { useSplash } from "../hooks/useSplash";
 import { useI18n } from "../i18n/context";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { HomePage } from "../pages/HomePage";
+import { interceptLinks, useRoute } from "./navigation";
 import s from "./App.module.css";
 
-function Shell({ slug }: { slug: string }) {
+const queryFrom = (search: string) => new URLSearchParams(search).get("q")?.slice(0, 200) || "";
+
+function Shell() {
   const { t } = useI18n();
+  const route = useRoute();
+  const { slug } = route;
+  // The catalog stays loaded while moving between pages.
   const { state, retry } = useRestaurants();
   const splash = useSplash(state.status === "loading");
-  const [query, setQuery] = useState(
-    () => new URLSearchParams(location.search).get("q")?.slice(0, 200) || "",
-  );
+  const [query, setQuery] = useState(() => queryFrom(route.search));
+
+  // A new page (another venue or the catalog, or a ?q= link) starts with its own search
+  // and at the top; opening a panel on the same venue keeps both.
+  const previous = useRef({ slug, q: queryFrom(route.search) });
+  useEffect(() => {
+    const q = queryFrom(route.search);
+    if (previous.current.slug === slug && previous.current.q === q) return;
+    previous.current = { slug, q };
+    setQuery(q);
+    if (!route.pop) window.scrollTo(0, 0);
+  }, [route, slug]);
 
   return (
     <>
@@ -51,33 +66,23 @@ function Shell({ slug }: { slug: string }) {
   );
 }
 
-/** Venue pages live at /:slug/ (optionally /:slug/cart, /order, /booking). */
-function readSlug(): string {
-  try {
-    return decodeURIComponent(window.location.pathname.split("/").filter(Boolean)[0] || "");
-  } catch {
-    return "";
-  }
-}
-
 export function App() {
-  const [slug, setSlug] = useState(readSlug);
+  const { slug } = useRoute();
   // The catalog shows a "continue your cart" banner for the last venue instead of
   // mounting that venue's cart (and polling its bootstrap) on the home page.
   useEffect(() => {
     if (slug) writeLastVenue(slug);
   }, [slug]);
   useEffect(() => {
-    const change = () => setSlug(readSlug());
-    window.addEventListener("popstate", change);
-    return () => window.removeEventListener("popstate", change);
+    document.addEventListener("click", interceptLinks);
+    return () => document.removeEventListener("click", interceptLinks);
   }, []);
   return (
     <LanguageProvider>
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
           <CommerceProvider key={slug} slug={slug}>
-            <Shell slug={slug} />
+            <Shell />
           </CommerceProvider>
         </MotionConfig>
       </LazyMotion>

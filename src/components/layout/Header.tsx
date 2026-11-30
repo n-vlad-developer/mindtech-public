@@ -6,6 +6,7 @@ import { m } from "motion/react";
 import { ShoppingBag, CalendarDays } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCommerce } from "../commerce/commerce-context";
+import { navigate, venuePath } from "../../app/navigation";
 
 import { useI18n } from "../../i18n/context";
 import { LanguageSelect } from "../ui/LanguageSelect";
@@ -91,7 +92,7 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
               className={s.account}
               onClick={() => {
                 if (savedBooking && savedBooking !== slug)
-                  window.location.assign("/" + encodeURIComponent(savedBooking) + "/booking/");
+                  navigate(venuePath(savedBooking, "booking"));
                 else openBooking();
               }}
               aria-label={tr("Моя бронь")}

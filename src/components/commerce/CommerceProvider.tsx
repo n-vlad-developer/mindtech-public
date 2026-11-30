@@ -45,6 +45,7 @@ import { BookingPanel } from "./BookingPanel";
 import { FoodImage, Quantity } from "./DishCard";
 import { Consent, ContactFields } from "./CheckoutFields";
 import { ConfirmBox } from "./ConfirmBox";
+import { closePanel, openPanel, switchPanel, useRoute } from "../../app/navigation";
 import { TimeSlots } from "./TimeSlots";
 import { addDays, daySlots, hasSchedule } from "../../utils/slots";
 import s from "./Commerce.module.css";
@@ -87,15 +88,10 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const [menuAttempt, setMenuAttempt] = useState(0);
   const loadedMenu = useRef("");
   const [lines, setLines] = useState<CartLine[]>(() => readCart(slug));
-  const [panel, setPanel] = useState<"cart" | "order" | "booking" | null>(() =>
-    /\/(order)\/?$/.test(window.location.pathname)
-      ? "order"
-      : /\/(booking)\/?$/.test(window.location.pathname)
-        ? "booking"
-        : /\/(cart)\/?$/.test(window.location.pathname)
-          ? "cart"
-          : null,
-  );
+  // Panels are part of the URL (/:slug/cart, /order, /booking): Back closes them, links open them.
+  const route = useRoute();
+  const panel = slug && route.slug === slug ? route.panel : null;
+  const closeAnyPanel = () => closePanel(slug);
   const [dish, setDish] = useState<Item | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -246,7 +242,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     setCheckout(false);
     setConfirmClear(false);
     setNotice("");
-    setPanel("cart");
+    openPanel(slug, "cart");
   }
   async function reconcile(): Promise<{ data: Bootstrap; lines: CartLine[]; changed: boolean }> {
     const data = await getBootstrap(slug, locale);
@@ -346,7 +342,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
           });
           if (!pickupTerminal(current.status)) {
             setOrder(current);
-            setPanel("order");
+            switchPanel(slug, "order");
             setOrderAttempt((n) => n + 1);
             return;
           }
@@ -384,7 +380,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
       });
       setOrder(data);
       setLines([]);
-      setPanel("order");
+      switchPanel(slug, "order");
       setOrderAttempt((n) => n + 1);
       setComment("");
     } catch (e) {
@@ -418,8 +414,8 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     canOrder,
     openCart,
     openDish: setDish,
-    openBooking: () => setPanel("booking"),
-    openOrder: () => setPanel("order"),
+    openBooking: () => openPanel(slug, "booking"),
+    openOrder: () => openPanel(slug, "order"),
     order,
   };
   return (
@@ -449,21 +445,21 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
         )}
       </div>
       {dish && <ItemPanel item={dish} close={() => setDish(null)} />}
-      {panel === "booking" && boot && <BookingPanel boot={boot} close={() => setPanel(null)} />}
+      {panel === "booking" && boot && <BookingPanel boot={boot} close={() => closeAnyPanel()} />}
       {panel === "order" && (
         <OrderPanel
           order={order}
           error={orderError}
           refresh={() => setOrderAttempt((n) => n + 1)}
           update={setOrder}
-          close={() => setPanel(null)}
+          close={() => closeAnyPanel()}
         />
       )}
       {panel === "cart" && (
         <Modal
           title={tr(checkout ? "Самовывоз" : "Корзина")}
           onClose={() => {
-            if (!busy) setPanel(null);
+            if (!busy) closeAnyPanel();
           }}
         >
           <div className={s.cartContent}>
@@ -507,7 +503,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
               <div className={s.empty}>
                 <ShoppingBag size={40} />
                 <h3>{tr("Здесь будет что-то вкусное")}</h3>
-                <button className={s.primary} onClick={() => setPanel(null)}>
+                <button className={s.primary} onClick={() => closeAnyPanel()}>
                   {tr("Выбрать блюда")}
                 </button>
               </div>
@@ -655,7 +651,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
                     </div>
                   ))}
                 </div>
-                <button className={s.secondary} onClick={() => setPanel(null)}>
+                <button className={s.secondary} onClick={() => closeAnyPanel()}>
                   <Plus size={16} />
                   {tr("Добавить ещё блюда")}
                 </button>
