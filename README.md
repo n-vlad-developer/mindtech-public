@@ -41,9 +41,9 @@
 ```bash
 npm install
 npm run dev           # http://localhost:5173, тестовый API через прокси Vite
-npm run dev:lan       # то же, но доступно в локальной сети: http://<IP компьютера>:5180
+npm run dev:lan       # то же, но доступно в локальной сети: http://<IP компьютера>:5180 (держите открытым в своём терминале)
 npm run build         # production-сборка в dist/ (боевой API)
-npm run preview       # просмотр сборки, http://localhost:4173 (боевой API)
+npm run preview       # просмотр сборки, http://localhost:4173 (боевой API; с localhost данные не загрузятся — API разрешает запросы только с прод-домена, CORS)
 npm run typecheck
 npm run lint
 npm run lint:css      # stylelint: повторные селекторы и свойства
