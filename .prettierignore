@@ -4,3 +4,5 @@ source-assets
 package-lock.json
 *.webp
 *.avif
+playwright-report
+test-results

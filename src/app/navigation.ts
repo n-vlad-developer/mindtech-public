@@ -6,8 +6,10 @@ import { useSyncExternalStore } from "react";
  * Routes: "/" (catalog), "/:slug/" (venue), "/:slug/cart" | "/:slug/order" | "/:slug/booking"
  * (venue with that panel open). The hosting must serve index.html for every path (README).
  */
-export type Panel = "cart" | "order" | "booking";
-const PANELS: readonly string[] = ["cart", "order", "booking"];
+import { parsePath, venuePath, type Panel } from "./routes";
+
+export type { Panel } from "./routes";
+export { venuePath } from "./routes";
 
 export interface Route {
   slug: string;
@@ -17,17 +19,6 @@ export interface Route {
   key: number;
   /** The last navigation was browser back/forward (the browser restores the scroll position). */
   pop: boolean;
-}
-
-export function parsePath(pathname: string): Pick<Route, "slug" | "panel"> {
-  const [first = "", second = ""] = pathname.split("/").filter(Boolean);
-  let slug = "";
-  try {
-    slug = decodeURIComponent(first);
-  } catch {
-    /* Malformed URL: treat as the catalog. */
-  }
-  return { slug, panel: slug && PANELS.includes(second) ? (second as Panel) : null };
 }
 
 let key = 0;
@@ -63,10 +54,6 @@ export function navigate(url: string, { replace = false, panelEntry = false } = 
   else window.history.pushState(state, "", path);
   notify();
 }
-
-/** Venue URL with an optional panel. */
-export const venuePath = (slug: string, panel?: Panel | null) =>
-  `/${encodeURIComponent(slug)}/${panel ? panel : ""}`;
 
 export const openPanel = (slug: string, panel: Panel) =>
   navigate(venuePath(slug, panel), { panelEntry: true });
