@@ -89,3 +89,42 @@ test("filters round-trip through the query string and keep other params", () => 
   );
   assert.equal(filters.filtersToSearch("?pickup=1", filters.NO_FILTERS), "");
 });
+
+test("fetchAllPages follows next_offset and rejects a repeated offset", async () => {
+  const { fetchAllPages } = await server.ssrLoadModule("/src/services/paginate.ts");
+  const pages = {
+    0: { items: [1, 2], next_offset: 2, live_ticket: "a" },
+    2: { items: [3], next_offset: null, live_ticket: "b" },
+  };
+  globalThis.fetch = async (url) => {
+    const offset = Number(new URL(url, "http://x").searchParams.get("offset"));
+    return Response.json(pages[offset]);
+  };
+  const { items, last } = await fetchAllPages((o) => `/api/list/?offset=${o}`, "items");
+  assert.deepEqual(items, [1, 2, 3]);
+  assert.equal(last.live_ticket, "b");
+
+  globalThis.fetch = async () => Response.json({ items: [1], next_offset: 0 });
+  await assert.rejects(
+    fetchAllPages((o) => `/api/loop/?offset=${o}`, "items"),
+    /pagination/,
+  );
+});
+
+test("a 429 blocks only requests of the same group", async () => {
+  const api = await server.ssrLoadModule("/src/services/api.ts");
+  assert.equal(api.rateGroup("/api/guest/public/?limit=48&offset=0"), "catalog");
+  assert.equal(api.rateGroup("/api/guest/public/myata/items/?q=tea&lang=ru"), "search");
+  assert.equal(api.rateGroup("/api/guest/public/myata/menu/?menu_id=1"), "menu");
+  assert.equal(api.rateGroup("/api/guest/public/myata/pickup/current/", "POST"), "status");
+  assert.equal(api.rateGroup("/api/guest/public/myata/pickup/", "POST"), "operations");
+
+  globalThis.fetch = async (url) =>
+    String(url).includes("q=")
+      ? new Response("{}", { status: 429, headers: { "Retry-After": "30" } })
+      : Response.json({ ok: true });
+  await assert.rejects(api.request("/api/guest/public/a/items/?q=x"), (e) => e.status === 429);
+  await assert.rejects(api.request("/api/guest/public/a/items/?q=y"), (e) => e.retryAfter > 0);
+  assert.deepEqual(await api.post("/api/guest/public/a/pickup/", {}), { ok: true });
+  assert.deepEqual(await api.request("/api/guest/public/?limit=48&offset=0"), { ok: true });
+});

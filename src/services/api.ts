@@ -42,10 +42,26 @@ export class ApiError extends Error {
     this.retryAfter = retryAfter;
   }
 }
-let blockedUntil = 0;
+export type RateGroup = "catalog" | "menu" | "search" | "status" | "operations";
+
+/**
+ * After a 429 only requests of the same kind wait for Retry-After: a busy search must not
+ * block placing an order. The server limits will be documented per group (backend task B9).
+ */
+export function rateGroup(path: string, method = "GET"): RateGroup {
+  const [pathname, query = ""] = path.split("?");
+  if (method.toUpperCase() !== "GET")
+    return pathname.endsWith("/current/") ? "status" : "operations";
+  if (new URLSearchParams(query).has("q")) return "search";
+  if (pathname === "/api/guest/public/") return "catalog";
+  return "menu";
+}
+
+const blockedUntil = new Map<RateGroup, number>();
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  if (Date.now() < blockedUntil)
-    throw new ApiError(429, null, Math.ceil((blockedUntil - Date.now()) / 1000));
+  const group = rateGroup(path, options?.method);
+  const until = blockedUntil.get(group) ?? 0;
+  if (Date.now() < until) throw new ApiError(429, null, Math.ceil((until - Date.now()) / 1000));
   const signal = options?.signal
     ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)])
     : AbortSignal.timeout(20000);
@@ -59,7 +75,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
         : Math.max(0, (Date.parse(header) - Date.now()) / 1000)
       : 60;
     const seconds = Number.isFinite(parsedSeconds) ? Math.max(1, parsedSeconds) : 60;
-    if (response.status === 429) blockedUntil = Date.now() + seconds * 1000;
+    if (response.status === 429) blockedUntil.set(group, Date.now() + seconds * 1000);
     throw new ApiError(response.status, body, seconds);
   }
   return body as T;
