@@ -139,6 +139,37 @@ test.describe("Самовывоз", () => {
     await expect(page).toHaveURL(/\/q1-demo\/cart$/);
     await expect(dialog.getByRole("heading", { name: "Заказ отправлен" })).toHaveCount(0);
   });
+
+  test("время выдачи: час, затем минуты; «как можно скорее» не устаревает", async ({ page }) => {
+    // Wednesday 12:05 in Karaganda: the soonest pickup is 12:45 (30 minutes to prepare).
+    await page.clock.install({ time: new Date("2026-12-02T12:05:00+05:00") });
+    await openVenue(page);
+    await addTea(page);
+    await page.getByRole("button", { name: /^Корзина:/ }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "К оформлению" }).click();
+
+    const asap = dialog.getByRole("button", { name: /Как можно скорее/ });
+    await expect(asap).toHaveAttribute("aria-pressed", "true");
+    await expect(asap).toContainText("12:45");
+
+    const hours = dialog.getByRole("group", { name: "Час" });
+    const times = dialog.getByRole("group", { name: "Выберите время" });
+    await expect(times.getByRole("button")).toHaveText(["12:45"]);
+    await hours.getByRole("button", { name: "18:00" }).click();
+    await expect(times.getByRole("button")).toHaveText(["18:00", "18:15", "18:30", "18:45"]);
+    await times.getByRole("button", { name: "18:30" }).click();
+    await hours.getByRole("button", { name: "19:00" }).click();
+    // The minutes are kept when the new hour has them.
+    await expect(times.locator('[aria-pressed="true"]')).toHaveText("19:30");
+    await expect(asap).toHaveAttribute("aria-pressed", "false");
+
+    // "As soon as possible" follows the clock while the form stays open.
+    await asap.click();
+    await page.clock.fastForward("15:00");
+    await expect(asap).toContainText("13:00");
+    await expect(asap).toHaveAttribute("aria-pressed", "true");
+  });
 });
 
 test.describe("Бронь стола", () => {
@@ -150,6 +181,17 @@ test.describe("Бронь стола", () => {
     await expect(
       dialog.getByRole("group", { name: "Выберите время" }).locator('[aria-pressed="true"]'),
     ).toHaveCount(1);
+
+    // Picking an hour selects a time within it; the times shown are only that hour's.
+    await dialog.getByRole("button", { name: /^вс/i }).click();
+    const hour = dialog.getByRole("group", { name: "Час" }).getByRole("button").last();
+    const hh = (await hour.textContent())!.trim();
+    await hour.click();
+    const times = dialog.getByRole("group", { name: "Выберите время" }).getByRole("button");
+    await expect(times.and(page.locator('[aria-pressed="true"]'))).toHaveText(
+      new RegExp(`^${hh}:`),
+    );
+    for (const time of await times.allTextContents()) expect(time).toMatch(new RegExp(`^${hh}:`));
 
     await dialog.getByRole("button", { name: "Найти свободный стол" }).click();
     await expect(dialog.getByRole("button", { name: "Весь VIP-зал" })).toBeVisible();

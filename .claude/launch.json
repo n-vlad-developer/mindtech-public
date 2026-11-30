@@ -18,6 +18,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:lan"],
       "port": 5180
+    },
+    {
+      "name": "q1-mock-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "mock"],
+      "port": 18300
+    },
+    {
+      "name": "q1-pickup-fixture",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:fixture"],
+      "port": 5191
     }
   ]
 }

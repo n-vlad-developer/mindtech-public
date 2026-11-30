@@ -8,6 +8,7 @@ dist
 !.env.development
 !.env.production
 !.env.staging
+!.env.fixture
 .DS_Store
 *.log
 lint-result.json

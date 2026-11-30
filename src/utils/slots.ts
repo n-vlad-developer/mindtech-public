@@ -66,3 +66,22 @@ export function daySlots(
 /** Whether the schedule is usable for slots (non-empty, at least one open shift). */
 export const hasSchedule = (schedule: Schedule | undefined) =>
   Boolean(schedule?.some((s) => !s.closed && toMinutes(s.opens) !== toMinutes(s.closes)));
+
+/**
+ * Default slot when a day is picked: the first one from the morning on, so a day does not
+ * start at 00:00 just because the previous night's shift runs past midnight.
+ */
+export const preferredSlot = (slots: string[]) =>
+  slots.find((slot) => slot.slice(11, 13) >= "06") ?? slots[0] ?? "";
+
+/** Slots grouped by hour, in slot order ("00" of an overnight shift comes first). */
+export function slotHours(slots: string[]) {
+  const hours: { hour: string; slots: string[] }[] = [];
+  for (const slot of slots) {
+    const hour = slot.slice(11, 13);
+    const last = hours.at(-1);
+    if (last?.hour === hour) last.slots.push(slot);
+    else hours.push({ hour, slots: [slot] });
+  }
+  return hours;
+}

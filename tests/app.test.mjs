@@ -13,6 +13,7 @@ const { lineKey } = await server.ssrLoadModule("/src/components/commerce/hooks/u
 const { pickupSlotDays } = await server.ssrLoadModule(
   "/src/components/commerce/checkout/pickupSlots.ts",
 );
+const slots = await server.ssrLoadModule("/src/utils/slots.ts");
 const { firstArrival } = await server.ssrLoadModule("/src/components/commerce/booking/arrival.ts");
 
 test("routes: catalog, venue, panels, malformed URLs", () => {
@@ -116,6 +117,28 @@ test("first booking arrival is an hour ahead, on the next open day", () => {
   assert.equal(firstArrival(everyDay("09:00", "23:00"), "Asia/Almaty", late), "2026-12-03T09:00");
   // Without a schedule: now + 1 hour, as before.
   assert.equal(firstArrival([], "Asia/Almaty", now), "2026-12-02T13:10");
+});
+
+test("overnight shift: the next day starts from the morning, not at 00:00", () => {
+  const late = Date.parse("2026-12-02T23:30:00+05:00");
+  const [, tomorrow] = pickupSlotDays(boot(everyDay("10:00", "01:00")), late);
+  assert.equal(tomorrow.slots[0], "2026-12-03T00:00");
+  assert.equal(slots.preferredSlot(tomorrow.slots), "2026-12-03T10:00");
+  assert.equal(firstArrival(everyDay("10:00", "02:00"), "Asia/Almaty", late), "2026-12-03T10:00");
+  assert.equal(slots.preferredSlot([]), "");
+});
+
+test("time picker groups slots by hour", () => {
+  const day = ["00:00", "00:30", "10:00", "10:15", "10:30", "11:00"].map((t) => "2026-12-03T" + t);
+  assert.deepEqual(
+    slots.slotHours(day).map((h) => [h.hour, h.slots.length]),
+    [
+      ["00", 2],
+      ["10", 3],
+      ["11", 1],
+    ],
+  );
+  assert.deepEqual(slots.slotHours([]), []);
 });
 
 test("restaurant JSON-LD carries only provided fields", async () => {

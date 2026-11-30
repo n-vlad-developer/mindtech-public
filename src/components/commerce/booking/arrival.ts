@@ -1,6 +1,6 @@
 import type { Venue } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
-import { daySlots, hasSchedule } from "../../../utils/slots";
+import { daySlots, hasSchedule, preferredSlot } from "../../../utils/slots";
 
 /** Earliest arrival from now. */
 export const BOOKING_LEAD_MS = 60 * 60000;
@@ -30,6 +30,8 @@ export function arrivalDays(schedule: Schedule, zone: string, nowMs: number) {
 /** First available arrival, or "now + lead" when there is no schedule. */
 export function firstArrival(schedule: Schedule, zone: string, nowMs = Date.now()) {
   const { days, slots } = arrivalDays(schedule, zone, nowMs);
-  if (slots) for (const day of days) if (slots[day][0]) return slots[day][0];
+  if (slots)
+    for (const day of days)
+      if (slots[day][0]) return day === days[0] ? slots[day][0] : preferredSlot(slots[day]);
   return wallInput(nowMs + BOOKING_LEAD_MS, zone);
 }

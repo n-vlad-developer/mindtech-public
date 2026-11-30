@@ -169,9 +169,13 @@ docs/                            запросы и обратная связь �
 
 ## Локальный мок API
 
+В двух терминалах:
+
 ```bash
-node tests/fixture-server.mjs   # http://127.0.0.1:18300
-VITE_API_ORIGIN=http://127.0.0.1:18300 npm run dev
+npm run mock          # мок API: http://127.0.0.1:18300
+npm run dev:fixture   # сайт на моке: http://localhost:5191/q1-demo/
 ```
+
+Адрес мока задан в `.env.fixture`, поэтому команды одинаково работают в PowerShell и bash.
 
 Мок отвечает фикстурами из `tests/fixtures/` и ничего не отправляет в MindTech.

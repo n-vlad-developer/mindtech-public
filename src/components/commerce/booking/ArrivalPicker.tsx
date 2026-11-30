@@ -3,6 +3,7 @@ import { useI18n } from "../../../i18n/context";
 import { useT } from "../../../i18n/strings";
 import type { Venue } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
+import { preferredSlot } from "../../../utils/slots";
 import { TimeSlots } from "../TimeSlots";
 import { arrivalDays } from "./arrival";
 import s from "../Commerce.module.css";
@@ -40,7 +41,10 @@ export function ArrivalPicker({
               onClick={() => {
                 const sameTime = day + "T" + (value.slice(11) || "18:00");
                 const options = slots?.[day];
-                onChange(options && !options.includes(sameTime) ? options[0] : sameTime);
+                if (options && !options.includes(sameTime))
+                  // Today starts at the soonest time; other days from the morning.
+                  onChange(day === days[0] ? options[0] : preferredSlot(options));
+                else onChange(sameTime);
               }}
             >
               <small>

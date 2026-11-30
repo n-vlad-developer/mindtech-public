@@ -3,6 +3,7 @@ import { useNow } from "../../../hooks/useNow";
 import { useT } from "../../../i18n/strings";
 import type { Bootstrap } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
+import { preferredSlot } from "../../../utils/slots";
 import { TimeSlots } from "../TimeSlots";
 import { pickupSlotDays } from "./pickupSlots";
 import s from "../Commerce.module.css";
@@ -63,7 +64,8 @@ export function PickupTimeField({
             disabled={!d.slots.length}
             onClick={() => {
               onDayChange(index);
-              if (!value.startsWith(d.date)) onChange(d.slots[0] ?? "");
+              if (!value.startsWith(d.date))
+                onChange(index === 0 ? (d.slots[0] ?? "") : preferredSlot(d.slots));
             }}
           >
             {tr(index === 0 ? "Сегодня" : "Завтра")}
