@@ -18,7 +18,8 @@ import { DishCard } from "../components/commerce/DishCard";
 import { ScrollRow } from "../components/ui/ScrollRow";
 import { useText } from "../i18n/runtime";
 import { useI18n } from "../i18n/context";
-import { mediaUrl, publicPath, request } from "../services/api";
+import { mediaUrl } from "../services/api";
+import { searchMenu } from "../services/menu.service";
 import type { Item } from "../types/public-api";
 import s from "../components/commerce/Commerce.module.css";
 export function MenuPage({ query }: { query: string }) {
@@ -61,19 +62,7 @@ export function MenuPage({ query }: { query: string }) {
     const ac = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        let offset: number | null = 0;
-        const found: Item[] = [];
-        const seen = new Set<number>();
-        while (offset !== null) {
-          if (seen.has(offset)) throw Error();
-          seen.add(offset);
-          const page: { items: Item[]; next_offset: number | null } = await request(
-            `${publicPath(slug, "items/")}?${new URLSearchParams({ lang: locale, q: query.trim().slice(0, 200), limit: "100", offset: String(offset) })}`,
-            { signal: ac.signal },
-          );
-          found.push(...page.items);
-          offset = page.next_offset;
-        }
+        const found = await searchMenu(slug, query, locale, ac.signal);
         if (!ac.signal.aborted) setSearch({ query, locale, items: found, error: false });
       } catch {
         if (!ac.signal.aborted) setSearch({ query, locale, items: [], error: true });

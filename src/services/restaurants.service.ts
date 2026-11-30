@@ -1,5 +1,6 @@
 import { venueCover } from "../utils/venueCover";
-import { mediaUrl, request } from "./api";
+import { mediaUrl } from "./api";
+import { fetchAllPages } from "./paginate";
 import type { Venue } from "../types/public-api";
 import type { Restaurant } from "../types/restaurant";
 export function mapVenue(v: Venue): Restaurant {
@@ -35,24 +36,13 @@ export function mapVenue(v: Venue): Restaurant {
 export async function getCatalog(
   signal?: AbortSignal,
 ): Promise<{ restaurants: Restaurant[]; live_ticket?: string }> {
-  let offset: number | null = 0;
-  const venues: Venue[] = [];
-  let ticket: string | undefined;
-  const seen = new Set<number>();
-  while (offset !== null) {
-    if (seen.has(offset)) throw new Error("Invalid pagination");
-    seen.add(offset);
-    const page: { venues: Venue[]; next_offset: number | null; live_ticket?: string } =
-      await request(`/api/guest/public/?limit=48&offset=${offset}`, { signal });
-    venues.push(...page.venues);
-    ticket = page.live_ticket;
-    offset = page.next_offset;
-  }
+  const { items, last } = await fetchAllPages<
+    "venues",
+    Venue,
+    { venues: Venue[]; next_offset: number | null; live_ticket?: string }
+  >((offset) => `/api/guest/public/?limit=48&offset=${offset}`, "venues", signal);
   return {
-    restaurants: Array.from(new Map(venues.map((v) => [v.id, v])).values()).map(mapVenue),
-    live_ticket: ticket,
+    restaurants: Array.from(new Map(items.map((v) => [v.id, v])).values()).map(mapVenue),
+    live_ticket: last?.live_ticket,
   };
-}
-export async function getRestaurants(signal?: AbortSignal) {
-  return (await getCatalog(signal)).restaurants;
 }
