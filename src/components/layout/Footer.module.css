@@ -1,0 +1,125 @@
+/* Values mirror the BrandControls footer of guest.mindtech.kz. */
+.footer {
+  width: 100%;
+  margin-top: auto;
+  padding-bottom: var(--safe-bottom);
+  color: var(--mt-footer-text);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.inner {
+  width: min(var(--container), 100% - var(--gutter) * 2 - var(--safe-left) - var(--safe-right));
+  margin: 0 auto;
+  padding: 28px 16px 24px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  color: var(--mt-footer-strong);
+  border-radius: var(--r-xs);
+}
+
+.brand img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wordmark {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--mt-footer-strong);
+}
+
+.attribution {
+  margin-top: 7px;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--mt-footer-sub);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 20px;
+  margin-top: 14px;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--mt-footer-link);
+  border-radius: var(--r-xs);
+  overflow-wrap: anywhere;
+  transition: color var(--dur-fast) ease;
+}
+
+.links svg {
+  flex-shrink: 0;
+  color: var(--mt-footer-icon);
+  transition: color var(--dur-fast) ease;
+}
+
+.footer a:focus-visible {
+  outline: 2px solid var(--mt-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .links a:hover,
+  .links a:hover svg,
+  .brand:hover .wordmark {
+    color: var(--mt-link-hover);
+  }
+}
+
+.copyright {
+  margin-top: 12px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--mt-footer-copy);
+}
+
+@media (max-width: 600px) {
+  .inner {
+    padding: 24px 12px 20px;
+  }
+  .links {
+    gap: 2px 16px;
+  }
+  .copyright {
+    max-width: 280px;
+    margin: 12px auto 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .inner {
+    padding-inline: 8px;
+  }
+  .links {
+    column-gap: 14px;
+  }
+  .links a {
+    font-size: 11px;
+  }
+  .wordmark {
+    font-size: 23px;
+  }
+}

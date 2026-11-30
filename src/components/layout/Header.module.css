@@ -1,0 +1,198 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-top: var(--safe-top);
+  background: rgb(8 9 8 / 0.88);
+  border-bottom: 1px solid var(--q1-line);
+  -webkit-backdrop-filter: saturate(140%) blur(18px);
+  backdrop-filter: saturate(140%) blur(18px);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  grid-template-areas: "brand search actions";
+  align-items: center;
+  column-gap: clamp(12px, 2vw, 28px);
+  width: min(1440px, 100% - var(--gutter) * 2 - var(--safe-left) - var(--safe-right));
+  min-height: 88px;
+  margin-inline: auto;
+}
+
+.brand {
+  grid-area: brand;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--r-xs);
+}
+
+.search {
+  grid-area: search;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  /* The trigger has its own padding; align its text with the content edge. */
+  margin-right: 0;
+}
+
+.location {
+  grid-area: location;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.location > svg {
+  color: var(--q1-accent);
+}
+.location div {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.location small {
+  font-size: 11px;
+  color: var(--q1-text-muted);
+}
+.location span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cart,
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cart {
+  background: var(--q1-accent);
+  color: var(--q1-accent-ink);
+  border: 0;
+}
+.cart b {
+  padding: 1px 5px;
+  background: #00000013;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.account {
+  background: #ffffff06;
+  border: 1px solid var(--q1-line-strong);
+}
+.account:hover {
+  border-color: var(--q1-accent-line);
+  color: var(--q1-accent);
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .inner {
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    grid-template-areas: "brand search actions";
+  }
+  .location {
+    display: none;
+  }
+  .account span {
+    display: none;
+  }
+  .actions {
+    gap: 5px;
+  }
+}
+
+/* Hide the complete brand link without leaving an empty row. */
+@media (max-width: 767px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: ". actions" "search search";
+    column-gap: 8px;
+    padding: 10px 0;
+    row-gap: 12px;
+    min-height: var(--header-h);
+  }
+  .brand {
+    display: none;
+  }
+  .actions {
+    margin-right: 0;
+  }
+  .cart {
+    display: none;
+  }
+}
+
+/* Phones in landscape: one compact row to keep the catalog on screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "search actions";
+    padding: 0;
+    min-height: var(--header-h);
+  }
+  .brand {
+    display: none;
+  }
+  .location {
+    display: none;
+  }
+}
+
+.account {
+  border-radius: 999px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 9px;
+}
+
+@media (max-width: 767px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "actions" "search";
+    gap: 9px;
+    padding: 8px 0 10px;
+    min-height: 0;
+  }
+  .actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .actions > div:first-of-type {
+    margin-right: auto;
+  }
+  .actions .account span {
+    display: none;
+  }
+  .actions .account {
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+  }
+  .header {
+    background: #080908f5;
+  }
+  .search {
+    min-width: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "search actions";
+  }
+  .actions {
+    width: auto;
+  }
+}

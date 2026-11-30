@@ -1,0 +1,267 @@
+import { venueCover } from "../utils/venueCover";
+import { useOpeningStatus } from "../hooks/useOpeningStatus";
+import { ReviewPanel } from "../components/commerce/ReviewPanel";
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  ShoppingBag,
+  Tag,
+  SearchX,
+  CalendarDays,
+  MapPin,
+  Clock,
+  Star,
+} from "lucide-react";
+import { useCommerce } from "../components/commerce/commerce-context";
+import { DishCard } from "../components/commerce/DishCard";
+import { useText } from "../i18n/runtime";
+import { useI18n } from "../i18n/context";
+import { mediaUrl, publicPath, request } from "../services/api";
+import type { Item } from "../types/public-api";
+import s from "../components/commerce/Commerce.module.css";
+export function MenuPage({ query }: { query: string }) {
+  const {
+    boot,
+    items,
+    categories,
+    menuId,
+    selectMenu,
+    loading,
+    error,
+    reload,
+    canOrder,
+    order,
+    openOrder,
+    openBooking,
+    slug,
+  } = useCommerce();
+  const tr = useText();
+  const cover = boot ? venueCover(boot.venue) : "";
+  const hours = useOpeningStatus(boot?.venue.opening_hours, boot?.venue.timezone);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [failedCover, setFailedCover] = useState("");
+  const { locale, t } = useI18n();
+  const [selected, setSelected] = useState<{ menu: number | null; id: number | null }>({
+    menu: null,
+    id: null,
+  });
+  const category = selected.menu === menuId ? selected.id : null;
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const [search, setSearch] = useState<{
+    query: string;
+    locale: string;
+    items: Item[];
+    error: boolean;
+  } | null>(null);
+  const searching = Boolean(query.trim());
+  useEffect(() => {
+    if (!query.trim()) return;
+    const ac = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        let offset: number | null = 0;
+        const found: Item[] = [];
+        const seen = new Set<number>();
+        while (offset !== null) {
+          if (seen.has(offset)) throw Error();
+          seen.add(offset);
+          const page: { items: Item[]; next_offset: number | null } = await request(
+            `${publicPath(slug, "items/")}?${new URLSearchParams({ lang: locale, q: query.trim().slice(0, 200), limit: "100", offset: String(offset) })}`,
+            { signal: ac.signal },
+          );
+          found.push(...page.items);
+          offset = page.next_offset;
+        }
+        if (!ac.signal.aborted) setSearch({ query, locale, items: found, error: false });
+      } catch {
+        if (!ac.signal.aborted) setSearch({ query, locale, items: [], error: true });
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [query, locale, slug, searchAttempt]);
+  const visible = searching
+    ? search?.query === query && search.locale === locale
+      ? search.items
+      : []
+    : items.filter((d) => category === null || d.category_id === category);
+  const pending = searching ? search?.query !== query || search?.locale !== locale : loading;
+  if (!boot)
+    return (
+      <main className={`container ${s.menuPage}`} id="main">
+        <a className={s.back} href="/">
+          <ArrowLeft size={16} />
+          {tr("Все заведения")}
+        </a>
+        <div className={s.empty} role="status">
+          {error || tr("Загружаем меню…")}
+          {error && (
+            <button
+              className={s.secondary}
+              onClick={() => {
+                reload();
+                setSearchAttempt((n) => n + 1);
+              }}
+            >
+              {tr("Повторить")}
+            </button>
+          )}
+        </div>
+      </main>
+    );
+  const rating = boot.venue.review_rating;
+  return (
+    <main id="main" className={`container ${s.menuPage}`} tabIndex={-1}>
+      <a className={s.back} href="/">
+        <ArrowLeft size={17} />
+        {tr("Все заведения")}
+      </a>
+      <section
+        className={s.venueHero}
+        data-closed={hours.closed}
+        data-has-cover={Boolean(cover && failedCover !== cover)}
+      >
+        {cover && failedCover !== cover && (
+          <div className={s.venueCover}>
+            <img src={cover} alt="" fetchPriority="high" onError={() => setFailedCover(cover)} />
+          </div>
+        )}
+        <div className={s.venueInfo}>
+          <span className={s.eyebrow}>Q1 · {tr(canOrder ? "Самовывоз" : "Меню заведения")}</span>
+          <div className={s.venueTitle}>
+            {boot.venue.logo && <img src={mediaUrl(boot.venue.logo)} alt="" />}
+            <h1>{boot.venue.name}</h1>
+          </div>
+          <p>{boot.venue.welcome_text?.[locale] || boot.venue.description}</p>
+          <div className={s.heroTags}>
+            {hours.label && <span>{hours.label}</span>}
+            {boot.venue.address && (
+              <span>
+                <MapPin size={15} />
+                {boot.venue.address}
+              </span>
+            )}
+            {canOrder && (
+              <span>
+                <ShoppingBag size={15} />
+                {tr("Только самовывоз")}
+              </span>
+            )}
+            {canOrder && Number(boot.pickup.discount_percent) > 0 && (
+              <span>
+                <Tag size={15} />−{boot.pickup.discount_percent}% {tr("на всё меню")}
+              </span>
+            )}
+            {rating?.average != null && (
+              <span className={s.venueRating}>
+                <Star size={16} fill="currentColor" aria-hidden="true" />{" "}
+                <b>{Number(rating.average).toFixed(1)}</b>
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+      {reviewOpen && (
+        <ReviewPanel slug={slug} venue={boot.venue.name} close={() => setReviewOpen(false)} />
+      )}
+      <div className={s.venueActions}>
+        <button className={s.secondary} onClick={() => setReviewOpen(true)}>
+          <Star size={17} />
+          {tr("Оценить заведение")}
+        </button>
+        {boot.features.reservations_enabled && (
+          <button className={s.secondary} onClick={openBooking}>
+            <CalendarDays size={18} />
+            {tr("Забронировать стол")}
+          </button>
+        )}
+        {order && (
+          <button className={s.secondary} onClick={openOrder}>
+            <Clock size={18} />
+            {tr("Мои заказы")} #{order.order.id}
+          </button>
+        )}
+      </div>
+      {!canOrder && (
+        <div className={s.viewOnly}>
+          <ShoppingBag size={20} />
+          <div>
+            <strong>{tr("Меню доступно для просмотра")}</strong>
+            <p>{tr("Сейчас заведение не принимает заказы на самовывоз")}</p>
+          </div>
+        </div>
+      )}
+      <div className={s.menuHeading}>
+        <div>
+          <span className={s.eyebrow}>{tr("ВЫБИРАЙТЕ ВКУСНОЕ")}</span>
+          <h2>{tr("Меню")}</h2>
+        </div>
+        <span className={s.muted}>{pending ? "" : t.search.found(visible.length)}</span>
+      </div>
+      {boot.menus.length > 1 && (
+        <nav className={s.menuTabs} aria-label={tr("Выберите меню")}>
+          {boot.menus.map((m) => (
+            <button key={m.id} aria-pressed={m.id === menuId} onClick={() => selectMenu(m.id)}>
+              {tr(m.name)}
+            </button>
+          ))}
+        </nav>
+      )}
+      {!searching && (
+        <nav className={s.categories} aria-label={tr("Категории меню")}>
+          <button
+            aria-pressed={category === null}
+            onClick={() => setSelected({ menu: menuId, id: null })}
+          >
+            {tr("Все категории")}
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={category === c.id}
+              onClick={() => setSelected({ menu: menuId, id: c.id })}
+            >
+              {tr(c.name)}
+            </button>
+          ))}
+        </nav>
+      )}
+      {(error || (searching && search?.error)) && (
+        <p className={s.notice} role="alert">
+          {error || tr("Не удалось обновить данные. Попробуйте ещё раз.")}{" "}
+          <button
+            className={s.secondary}
+            onClick={() => {
+              reload();
+              setSearchAttempt((n) => n + 1);
+            }}
+          >
+            {tr("Повторить")}
+          </button>
+        </p>
+      )}
+      {pending ? (
+        <div className={s.dishGrid} aria-label={tr("Загружаем меню…")}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className={s.menuSkeleton} />
+          ))}
+        </div>
+      ) : (
+        <div className={s.dishGrid}>
+          {visible.map((d) => (
+            <DishCard key={d.id} dish={d} />
+          ))}
+        </div>
+      )}
+      {!pending && !visible.length && (
+        <div className={s.empty}>
+          <SearchX />
+          <h3>{tr("Блюда не найдены")}</h3>
+          <p>{tr("Попробуйте другой запрос или категорию.")}</p>
+        </div>
+      )}
+    </main>
+  );
+}

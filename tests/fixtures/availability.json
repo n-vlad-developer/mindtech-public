@@ -1,0 +1,28 @@
+{
+  "timezone": "Asia/Almaty",
+  "halls": [
+    {
+      "id": 2,
+      "name": "Зал",
+      "is_vip": true,
+      "plan_url": null,
+      "vip_available": true,
+      "tables": [
+        {
+          "id": 6,
+          "number": 1,
+          "capacity": null,
+          "available": true
+        },
+        {
+          "id": 7,
+          "number": 2,
+          "capacity": null,
+          "available": true
+        }
+      ]
+    }
+  ],
+  "booking_mode": "arrival",
+  "blocking_until_completed": true
+}

@@ -1,0 +1,103 @@
+/*
+ * Q1 design tokens.
+ * Base values are taken from the existing Q1 guest frontend (guest.mindtech.kz)
+ * and the Q1 dashboard; the accent #CAE213 is the Q1 brand lime.
+ */
+:root {
+  /* Brand */
+  --q1-accent: #CAE213;
+  --q1-accent-hover: var(--q1-accent);
+  --q1-accent-ink: #141600;
+  --q1-accent-soft: rgb(202 226 19 / 0.12);
+  --q1-accent-line: rgb(202 226 19 / 0.38);
+
+  /* MindTech (never recolor) */
+  --mt-blue: #028ffc;
+  --mt-link-hover: var(--q1-accent);
+
+  /* Surfaces — Q1 landing root #080908, feature cards #12140f */
+  --q1-bg: #080908;
+  --q1-bg-deep: #050505;
+  --q1-surface: #111310;
+  --q1-surface-raised: #161914;
+  --q1-surface-sunken: #0c0e0b;
+
+  /* Lines */
+  --q1-line: rgb(255 255 255 / 0.07);
+  --q1-line-strong: rgb(255 255 255 / 0.12);
+  --q1-line-hover: rgb(255 255 255 / 0.2);
+
+  /* Text */
+  --q1-text: #f5f5f2;
+  --q1-text-secondary: #b6b7b1;
+  --q1-text-muted: #a3a4a0;
+  --q1-text-faint: #7b7d76;
+
+  /* Footer (MindTech grey-blue palette) */
+  --mt-footer-text: #82939e;
+  --mt-footer-strong: #e6edf2;
+  --mt-footer-sub: #8296a3;
+  --mt-footer-link: #a0afba;
+  --mt-footer-icon: #7798ad;
+  --mt-footer-copy: #6d7e8a;
+  --mt-focus: var(--q1-accent);
+
+  /* Status */
+  --q1-danger: #ff8a7a;
+
+  /* Typography */
+  --font-sans:
+    "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+    /* Chinese has no Geist glyphs — use native CJK system fonts. */ "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --fs-xs: 0.6875rem; /* 11 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-base: 0.9375rem; /* 15 */
+  --fs-md: 1.0625rem; /* 17 */
+  --fs-card-title: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --fs-hero: clamp(1.875rem, 1.35rem + 2.2vw, 3rem);
+  --fs-lead: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+
+  /* Radii — Q1 uses 22px cards, 13px controls, pill buttons */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --container: 1180px;
+  --header-inner: var(--container);
+  --gutter: clamp(16px, 4vw, 32px);
+  --header-h: 64px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.75);
+  --shadow-card-hover: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 28px 56px -28px rgb(0 0 0 / 0.9);
+
+  /* Motion — Q1 easing cubic-bezier(.22,1,.36,1) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 72px;
+  }
+}
+
+/* Phones in landscape: compact header to keep content visible. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --header-h: 56px;
+  }
+}

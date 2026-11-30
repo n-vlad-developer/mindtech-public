@@ -1,0 +1,40 @@
+/* Prominent mark with two supporting lines aligned on the same edge. */
+.logo {
+  /* Lime of the supplied logo artwork. */
+  --logo-lime: var(--q1-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--logo-lime);
+}
+
+.mark {
+  display: block;
+  width: 64px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-family: "Montserrat", var(--font-sans);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.wordmark {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--logo-lime);
+}
+
+.byline {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--q1-text-secondary);
+  letter-spacing: 0.025em;
+}

@@ -1,0 +1,80 @@
+{
+  "venues": [
+    {
+      "id": 1,
+      "slug": "q1-demo",
+      "name": "Demo Kitchen",
+      "timezone": "Asia/Almaty",
+      "opening_hours": [
+        {
+          "weekday": 0,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 1,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 2,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 3,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 4,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 5,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        },
+        {
+          "weekday": 6,
+          "closed": false,
+          "opens": "09:00:00",
+          "closes": "01:00:00"
+        }
+      ],
+      "city": "Караганда",
+      "cuisine": "",
+      "description": "",
+      "address": "",
+      "latitude": null,
+      "longitude": null,
+      "promotion_level": 3,
+      "is_promoted": true,
+      "logo": "",
+      "background": "",
+      "review_rating": {
+        "average": null,
+        "count": 0,
+        "min_stars": 4,
+        "max_stars": 5
+      },
+      "pickup": {
+        "available": false,
+        "reason": "no_admin",
+        "payment_methods": [],
+        "discount_percent": 10,
+        "timezone": "Asia/Almaty"
+      },
+      "reservations_enabled": false
+    }
+  ],
+  "count": 2,
+  "next_offset": 1
+}

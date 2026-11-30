@@ -1,0 +1,75 @@
+import { useState } from "react";
+import { Plus, Minus, UtensilsCrossed } from "lucide-react";
+import { mediaUrl } from "../../services/api";
+import type { Item } from "../../types/public-api";
+import { useMoney } from "../../i18n/commerce";
+import { useText } from "../../i18n/runtime";
+import { useCommerce } from "./commerce-context";
+import s from "./Commerce.module.css";
+export function FoodImage({ dish }: { dish: Item }) {
+  const tr = useText();
+  const [failed, setFailed] = useState("");
+  const src = mediaUrl(dish.image_src || dish.image_url);
+  return !src || failed === src ? (
+    <div className={s.foodFallback}>
+      <UtensilsCrossed size={32} />
+    </div>
+  ) : (
+    <img src={src} alt={tr(dish.name)} loading="lazy" onError={() => setFailed(src)} />
+  );
+}
+export function Quantity({ id, name }: { id: string; name: string }) {
+  const { lines, change } = useCommerce();
+  const tr = useText();
+  const qty = lines.find((l) => l.key === id)?.qty || 0;
+  return (
+    <div className={s.quantity}>
+      <button aria-label={`${tr("Убрать")} ${name}`} onClick={() => change(id, -1)}>
+        <Minus size={16} />
+      </button>
+      <span aria-live="polite">{qty}</span>
+      <button
+        disabled={qty >= 99}
+        aria-label={`${tr("Добавить")} ${name}`}
+        onClick={() => change(id, 1)}
+      >
+        <Plus size={16} />
+      </button>
+    </div>
+  );
+}
+export function DishCard({ dish }: { dish: Item }) {
+  const tr = useText();
+  const money = useMoney();
+  const { canOrder, openDish } = useCommerce();
+  return (
+    <article className={s.dish}>
+      <button className={s.dishImage} onClick={() => openDish(dish)} aria-label={tr(dish.name)}>
+        <FoodImage dish={dish} />
+        {dish.tags?.[0] && <span className={s.dishBadge}>{tr(dish.tags[0])}</span>}
+      </button>
+      <div className={s.dishBody}>
+        {dish.weight != null && (
+          <span className={s.muted}>
+            {dish.weight} {dish.weight_unit}
+          </span>
+        )}
+        <h3>{tr(dish.name)}</h3>
+        {dish.description && <p>{tr(dish.description)}</p>}
+        <div className={s.dishBottom}>
+          <strong>{money(Number(dish.price), dish.currency)}</strong>
+          {canOrder && dish.is_available && (
+            <button
+              className={s.addButton}
+              aria-label={`${tr("Добавить")} ${tr(dish.name)}`}
+              onClick={() => openDish(dish)}
+            >
+              <Plus size={18} />
+              <span>{tr("Добавить")}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

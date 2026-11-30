@@ -1,0 +1,16 @@
+{
+  "id": 1,
+  "status": "pending",
+  "kind": "table",
+  "hall_id": 2,
+  "hall_name": "Зал",
+  "table_id": 6,
+  "table_number": 1,
+  "name": "Демо",
+  "phone": "+77000000000",
+  "guests": 2,
+  "comment": "",
+  "starts_at": "2026-11-27T13:27:57.792487Z",
+  "ends_at": null,
+  "updated_at": "2026-11-26T13:27:57.947771Z"
+}

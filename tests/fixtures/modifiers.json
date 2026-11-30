@@ -1,0 +1,34 @@
+{
+  "item_id": 1,
+  "modifier_groups": [
+    {
+      "id": 1,
+      "external_id": "",
+      "name": "Добавки",
+      "name_ru": "Добавки",
+      "name_kk": "",
+      "name_en": "",
+      "name_zh": "",
+      "required": true,
+      "min_select": 0,
+      "max_select": 2,
+      "sort_order": 0,
+      "items": [
+        {
+          "id": 1,
+          "external_id": "",
+          "sku": "",
+          "name": "Лимон",
+          "name_ru": "Лимон",
+          "name_kk": "",
+          "name_en": "",
+          "name_zh": "",
+          "price": "25.00",
+          "currency": "KZT",
+          "is_available": true,
+          "sort_order": 0
+        }
+      ]
+    }
+  ]
+}

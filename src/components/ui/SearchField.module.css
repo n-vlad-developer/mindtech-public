@@ -1,0 +1,93 @@
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  left: 15px;
+  color: var(--q1-text-faint);
+  pointer-events: none;
+  transition: color var(--dur-fast) ease;
+}
+
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 44px 0 44px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--q1-text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 450;
+  outline: none;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--q1-text-faint);
+  opacity: 1;
+  text-overflow: ellipsis;
+}
+
+/* Native clear button is replaced by our own. */
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (hover: hover) {
+  .input:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.input:focus-visible,
+.input:focus {
+  background: rgb(255 255 255 / 0.08);
+  border-color: var(--q1-accent-line);
+}
+
+.field:focus-within .icon {
+  color: var(--q1-text-secondary);
+}
+
+.clear {
+  position: absolute;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--q1-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+@media (hover: hover) {
+  .clear:hover {
+    background: rgb(255 255 255 / 0.14);
+    color: var(--q1-text);
+  }
+}
+
+/* 16px prevents iOS Safari from zooming into the field. */
+@media (max-width: 767px) {
+  .input {
+    font-size: 16px;
+    height: 44px;
+  }
+}

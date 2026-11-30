@@ -1,0 +1,28 @@
+{
+  "id": 1,
+  "name": "Основное",
+  "source": "manual",
+  "currency": "KZT",
+  "is_active": true,
+  "sort_order": 0,
+  "categories": [
+    {
+      "id": 1,
+      "external_id": "",
+      "name": "Напитки",
+      "name_ru": "Напитки",
+      "name_kk": "",
+      "name_en": "",
+      "name_zh": "",
+      "description": "",
+      "description_ru": "",
+      "description_kk": "",
+      "description_en": "",
+      "description_zh": "",
+      "image_src": "",
+      "image_url": "",
+      "sort_order": 0,
+      "items_count": 1
+    }
+  ]
+}

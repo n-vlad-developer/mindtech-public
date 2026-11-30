@@ -1,0 +1,20 @@
+.grid {
+  display: grid;
+  /* auto-fill keeps empty tracks, so a single card keeps its natural width. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  min-width: 0;
+}
+
+/* Large phones in landscape / small tablets: two columns instead of one wide card. */
+@media (min-width: 540px) and (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+}

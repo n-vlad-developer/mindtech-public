@@ -1,0 +1,27 @@
+/* Sticky footer: the page always fills the viewport, footer sits at the bottom. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+.skip {
+  position: absolute;
+  z-index: 40;
+  top: calc(8px + var(--safe-top));
+  left: 8px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--q1-surface-raised);
+  border: 1px solid var(--q1-accent);
+  color: var(--q1-text);
+  font-size: var(--fs-sm);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}

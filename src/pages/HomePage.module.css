@@ -1,0 +1,137 @@
+.main {
+  flex: 1 0 auto;
+  outline: none;
+  padding-bottom: clamp(48px, 7vw, 88px);
+}
+
+.catalog {
+  padding-top: clamp(24px, 3.4vw, 44px);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: clamp(18px, 2.2vw, 26px);
+}
+
+.headCopy {
+  min-width: 0;
+}
+
+.title {
+  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.text {
+  margin-top: 6px;
+  color: var(--q1-text-muted);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.count {
+  flex-shrink: 0;
+  padding-bottom: 2px;
+  color: var(--q1-text-faint);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:lang(zh) .title {
+  letter-spacing: 0;
+}
+
+@media (max-width: 520px) {
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.dishResults {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.dishResults a {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--q1-line);
+  display: grid;
+  gap: 6px;
+  background: #121410;
+}
+.dishResults a:hover {
+  border-color: #cae213;
+}
+.dishResults small {
+  color: var(--q1-text-muted);
+}
+.dishResults b {
+  color: #cae213;
+}
+
+.dishResults a {
+  padding: 0 0 16px;
+  overflow: hidden;
+  align-content: start;
+}
+.dishResults a > strong,
+.dishResults a > small,
+.dishResults a > b {
+  margin-inline: 16px;
+}
+.resultPhoto {
+  aspect-ratio: 1.75;
+  background: #20231b;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.resultPhoto > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 550px) {
+  .dishResults {
+    grid-template-columns: 1fr;
+  }
+  .dishResults a {
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 3px 12px;
+    padding: 10px;
+  }
+  .resultPhoto {
+    grid-row: span 3;
+    width: 96px;
+    height: 88px;
+    margin: 0;
+    border-radius: 10px;
+  }
+  .dishResults a > strong,
+  .dishResults a > small,
+  .dishResults a > b {
+    margin: 0;
+  }
+}
+
+.resultPhoto img {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: #151812;
+}
+
+.resultPhoto img {
+  object-fit: cover;
+}

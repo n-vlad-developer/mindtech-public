@@ -1,0 +1,38 @@
+{
+  "count": 1,
+  "limit": 48,
+  "offset": 0,
+  "next_offset": null,
+  "items": [
+    {
+      "id": 1,
+      "external_id": "",
+      "sku": "",
+      "name": "茶",
+      "name_ru": "Чай",
+      "name_kk": "",
+      "name_en": "",
+      "name_zh": "茶",
+      "description": "",
+      "description_ru": "",
+      "description_kk": "",
+      "description_en": "",
+      "description_zh": "",
+      "kind": "dish",
+      "price": "200.00",
+      "currency": "KZT",
+      "weight": null,
+      "weight_unit": "",
+      "calories": null,
+      "image_src": "",
+      "image_url": "",
+      "tags": [],
+      "allergens": [],
+      "is_available": true,
+      "sort_order": 0,
+      "has_modifiers": true,
+      "menu_id": 1,
+      "category_id": 1
+    }
+  ]
+}
