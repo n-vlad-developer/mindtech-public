@@ -34,11 +34,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Title and description are set per page (useDocumentMeta).
   useEffect(() => {
-    const t = messages[locale];
     document.documentElement.lang = LOCALES.find((item) => item.code === locale)!.htmlLang;
-    document.title = t.meta.title;
-    document.querySelector('meta[name="description"]')?.setAttribute("content", t.meta.description);
   }, [locale]);
 
   const value = useMemo<I18nValue>(

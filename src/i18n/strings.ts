@@ -10,6 +10,8 @@ import type { Locale } from "./locales";
  * Backend content (dish, category and modifier names) goes through `useContent` instead.
  */
 export const strings = {
+  "меню и самовывоз": ["мәзір және алып кету", "menu and pickup", "菜单与自取"],
+  меню: ["мәзір", "menu", "菜单"],
   Самовывоз: ["Өзімен алып кету", "Pickup", "自取"],
   Корзина: ["Себет", "Cart", "购物车"],
   "Здесь будет что-то вкусное": [

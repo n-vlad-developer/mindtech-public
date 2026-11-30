@@ -1,0 +1,28 @@
+{
+  "name": "Q1 Самовывоз",
+  "short_name": "Q1",
+  "description": "Заведения Караганды: меню, самовывоз и бронь столов в Q1.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080908",
+  "theme_color": "#080908",
+  "icons": [
+    {
+      "src": "/brand/q1-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/q1-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/q1-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

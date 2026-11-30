@@ -56,6 +56,18 @@ npm run test:visual   # скриншоты ключевых экранов (Wind
 Перед коммитом автоматически запускаются Prettier и ESLint на изменённых файлах (husky + lint-staged).
 В CI (`.github/workflows/ci.yml`) проверяются typecheck, lint, форматирование, тесты и сборка.
 
+## SEO и превью
+
+- `VITE_SITE_URL` в `.env.production` — публичный адрес сайта без слеша в конце (например,
+  `https://pickup.example.kz`). Из него строятся canonical, `og:url` и полная ссылка на картинку
+  превью. Пока он пуст, ссылки относительные, а canonical берётся из адреса в браузере.
+- `index.html` — Open Graph и Twitter-карточка, манифест (`public/manifest.webmanifest`, иконки 192/512).
+- Заголовок, описание и canonical каждой страницы ставит `src/hooks/useDocumentMeta.ts`; на странице
+  заведения добавляется JSON-LD `Restaurant` (`src/utils/structuredData.ts`): адрес, кухня, часы
+  работы, рейтинг, бронь.
+- `public/robots.txt` закрывает от индексации личные страницы: `/*/cart`, `/*/order`, `/*/booking`.
+- Картинка превью и иконки собираются из логотипа и шрифтов сайта: `node scripts/brand-images.mjs`.
+
 ## Тесты
 
 - `tests/*.test.mjs` — юнит-тесты (`npm test`): деньги, время и слоты, идемпотентность заказов,

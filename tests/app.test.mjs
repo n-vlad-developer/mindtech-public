@@ -117,3 +117,45 @@ test("first booking arrival is an hour ahead, on the next open day", () => {
   // Without a schedule: now + 1 hour, as before.
   assert.equal(firstArrival([], "Asia/Almaty", now), "2026-12-02T13:10");
 });
+
+test("restaurant JSON-LD carries only provided fields", async () => {
+  const { restaurantJsonLd } = await server.ssrLoadModule("/src/utils/structuredData.ts");
+  const boot = {
+    features: { reservations_enabled: true },
+    venue: {
+      name: "Мята Lounge",
+      description: "",
+      cuisine: "Европейская",
+      address: "Проспект Нуркена Абдирова, 9",
+      city: "Караганда",
+      review_rating: { average: 4.4, count: 12, min_stars: 4, max_stars: 5 },
+      opening_hours: [
+        { weekday: 0, closed: false, opens: "09:00:00", closes: "01:00:00" },
+        { weekday: 6, closed: true, opens: "09:00:00", closes: "01:00:00" },
+      ],
+    },
+  };
+  const ld = restaurantJsonLd(boot, "https://site/myata/", "");
+  assert.equal(ld["@type"], "Restaurant");
+  assert.equal(ld.url, "https://site/myata/");
+  assert.equal(ld.servesCuisine, "Европейская");
+  assert.equal(ld.address.addressLocality, "Караганда");
+  assert.deepEqual(ld.aggregateRating, {
+    "@type": "AggregateRating",
+    ratingValue: 4.4,
+    reviewCount: 12,
+    bestRating: 5,
+  });
+  assert.deepEqual(ld.openingHoursSpecification, [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "https://schema.org/Monday",
+      opens: "09:00",
+      closes: "01:00",
+    },
+  ]);
+  assert.equal("image" in ld, false);
+  assert.equal("description" in ld, false);
+  boot.venue.review_rating = { average: null, count: 0, min_stars: 4, max_stars: 5 };
+  assert.equal("aggregateRating" in restaurantJsonLd(boot, "u", ""), false);
+});

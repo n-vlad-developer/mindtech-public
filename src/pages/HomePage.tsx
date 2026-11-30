@@ -12,6 +12,7 @@ import { StatusMessage } from "../components/ui/StatusMessage";
 import statusStyles from "../components/ui/StatusMessage.module.css";
 import { useDishSearch } from "../hooks/useDishSearch";
 import { useNow } from "../hooks/useNow";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import type { RestaurantsState } from "../hooks/useRestaurants";
 import { useI18n } from "../i18n/context";
 import { readCart, readLastVenue } from "../services/cartStorage";
@@ -68,6 +69,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   const money = useMoney();
   const now = useNow();
   const { t, locale } = useI18n();
+  useDocumentMeta({ title: t.meta.title, description: t.meta.description, path: "/" });
   const animate = ready ? "visible" : "hidden";
   const deferredQuery = useDeferredValue(query);
   const searching = deferredQuery.trim().length > 0;

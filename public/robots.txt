@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# Cart, order and booking panels are personal pages.
+Disallow: /*/cart
+Disallow: /*/order
+Disallow: /*/booking

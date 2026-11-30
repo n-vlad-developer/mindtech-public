@@ -20,6 +20,9 @@ import { useContent, useT } from "../i18n/strings";
 import { useI18n } from "../i18n/context";
 import { mediaUrl } from "../services/api";
 import { searchMenu } from "../services/menu.service";
+import { pageUrl, useDocumentMeta } from "../hooks/useDocumentMeta";
+import { restaurantJsonLd } from "../utils/structuredData";
+import { venuePath } from "../app/routes";
 import type { Item } from "../types/public-api";
 import s from "../components/commerce/Commerce.module.css";
 export function MenuPage({ query }: { query: string }) {
@@ -45,6 +48,18 @@ export function MenuPage({ query }: { query: string }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [failedCover, setFailedCover] = useState("");
   const { locale, t } = useI18n();
+  const venueUrlPath = venuePath(slug);
+  useDocumentMeta({
+    title: boot
+      ? `${boot.venue.name} — ${tr(canOrder ? "меню и самовывоз" : "меню")} | Q1`
+      : t.meta.title,
+    description:
+      (boot && (boot.venue.welcome_text?.[locale] || boot.venue.description)) || t.meta.description,
+    path: venueUrlPath,
+    structuredData: boot
+      ? restaurantJsonLd(boot, pageUrl(venueUrlPath), cover || mediaUrl(boot.venue.logo))
+      : null,
+  });
   const [selected, setSelected] = useState<{ menu: number | null; id: number | null }>({
     menu: null,
     id: null,
