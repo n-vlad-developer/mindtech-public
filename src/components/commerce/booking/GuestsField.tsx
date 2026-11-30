@@ -1,5 +1,5 @@
 import { Minus, Plus, Users } from "lucide-react";
-import { useText } from "../../../i18n/runtime";
+import { useT } from "../../../i18n/strings";
 import s from "../Commerce.module.css";
 
 const MAX_GUESTS = 100;
@@ -11,7 +11,7 @@ export function GuestsField({
   value: number;
   onChange: (value: number) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   return (
     <div className={s.bookingGuestCard}>
       <label>

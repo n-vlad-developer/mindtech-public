@@ -1,4 +1,4 @@
-import { useCommerceText } from "../../i18n/commerce";
+import { useT } from "../../i18n/strings";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import s from "./Commerce.module.css";
@@ -13,7 +13,7 @@ export function Modal({
   children: ReactNode;
   onClose: () => void;
 }) {
-  const tr = useCommerceText();
+  const tr = useT();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

@@ -10,14 +10,14 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "../../../i18n/context";
-import { useText } from "../../../i18n/runtime";
+import { useT, type TextKey } from "../../../i18n/strings";
 import { mediaUrl } from "../../../services/api";
 import type { Bootstrap, Reservation } from "../../../types/public-api";
 import { reservationTerminal } from "../../../utils/order";
 import { ConfirmBox } from "../ConfirmBox";
 import s from "../Commerce.module.css";
 
-const STATUSES: Record<string, string> = {
+const STATUSES: Record<string, TextKey> = {
   pending: "Ожидает подтверждения",
   confirmed: "Подтверждена",
   seated: "Приятного отдыха!",
@@ -25,7 +25,7 @@ const STATUSES: Record<string, string> = {
   declined: "Бронь не подтверждена",
   cancelled: "Бронь отменена",
 };
-const HINTS: Record<string, string> = {
+const HINTS: Record<string, TextKey> = {
   pending: "Заведение рассматривает вашу заявку. Здесь появится подтверждение.",
   confirmed: "Вас ждут! Все детали визита — ниже.",
   seated: "Пусть этот вечер подарит приятные впечатления.",
@@ -64,7 +64,7 @@ export function ReservationReceipt({
   onKeep: () => void;
   onNew: () => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   const { locale } = useI18n();
   const zone = boot.venue.timezone;
   const startsAt = new Date(reservation.starts_at);

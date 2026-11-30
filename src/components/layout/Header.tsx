@@ -1,7 +1,7 @@
 import { appConfig } from "../../config/app.config";
 import { readOwner } from "../../services/operations";
-import { useText } from "../../i18n/runtime";
-import { useMoney } from "../../i18n/commerce";
+import { useT } from "../../i18n/strings";
+import { useMoney } from "../../i18n/money";
 import { m } from "motion/react";
 import { ShoppingBag, CalendarDays } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -28,7 +28,7 @@ function readBookingVenue(): string {
   }
 }
 export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps) {
-  const tr = useText();
+  const tr = useT();
   const money = useMoney();
   const { t } = useI18n();
   const {

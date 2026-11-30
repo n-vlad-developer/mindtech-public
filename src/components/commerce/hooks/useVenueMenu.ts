@@ -1,3 +1,4 @@
+import type { TextKey } from "../../../i18n/strings";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "../../../i18n/locales";
 import { watchStatus } from "../../../services/live";
@@ -15,7 +16,7 @@ export function useVenueMenu(slug: string, locale: Locale, onItems: (items: Item
   const [categories, setCategories] = useState<Category[]>([]);
   const [menuId, setMenuId] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(slug));
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TextKey | "">("");
   const [attempt, setAttempt] = useState(0);
   const [menuAttempt, setMenuAttempt] = useState(0);
   const loadedMenu = useRef("");

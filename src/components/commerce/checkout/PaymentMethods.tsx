@@ -1,5 +1,5 @@
 import { Banknote, Check, CreditCard, Landmark } from "lucide-react";
-import { useText } from "../../../i18n/runtime";
+import { useT } from "../../../i18n/strings";
 import s from "../Commerce.module.css";
 
 /**
@@ -22,7 +22,7 @@ export function PaymentMethods({
   value: string;
   onChange: (code: string) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   return (
     <div className={s.paymentGroup} role="group" aria-label={tr("Способ оплаты")}>
       <strong>{tr("Способ оплаты")}</strong>

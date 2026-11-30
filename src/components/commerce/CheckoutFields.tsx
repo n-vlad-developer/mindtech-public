@@ -1,6 +1,6 @@
 import { formatPhone, phoneDigits, phoneCaret } from "../../utils/phone";
 import { useState } from "react";
-import { useText } from "../../i18n/runtime";
+import { useT } from "../../i18n/strings";
 import s from "./Commerce.module.css";
 export function Consent({
   checked,
@@ -9,7 +9,7 @@ export function Consent({
   checked?: boolean;
   onChange?: (v: boolean) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   return (
     <div className={s.consent}>
       <label>
@@ -46,7 +46,7 @@ export function Consent({
 }
 export function ContactFields() {
   const [digits, setDigits] = useState("");
-  const tr = useText();
+  const tr = useT();
   return (
     <>
       <label>

@@ -1,10 +1,11 @@
+import type { TextKey } from "../../../i18n/strings";
 import { ApiError } from "../../../services/api";
 
-export const FAILED = "Не удалось обновить данные. Попробуйте ещё раз.";
-export const CHANGED = "Условия изменились. Проверьте заказ и подтвердите снова.";
+export const FAILED: TextKey = "Не удалось обновить данные. Попробуйте ещё раз.";
+export const CHANGED: TextKey = "Условия изменились. Проверьте заказ и подтвердите снова.";
 
 /** Russian source text of the message (translated where it is shown). */
-export function errorText(e: unknown) {
+export function errorText(e: unknown): TextKey {
   if (e instanceof Error && e.message === "storage")
     return "Сохранение в браузере недоступно. Разрешите его для оформления.";
   if (e instanceof ApiError) {

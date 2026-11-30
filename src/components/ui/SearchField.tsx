@@ -1,4 +1,4 @@
-import { useCommerceText } from "../../i18n/commerce";
+import { useT } from "../../i18n/strings";
 import { Search, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../i18n/context";
@@ -11,7 +11,7 @@ interface SearchFieldProps {
   className?: string;
 }
 export function SearchField({ value, onChange, mode, className }: SearchFieldProps) {
-  const tr = useCommerceText();
+  const tr = useT();
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   // "/" focuses the search, as on most catalog sites (ignored while typing elsewhere).

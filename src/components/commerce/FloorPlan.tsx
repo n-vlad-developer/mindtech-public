@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Expand, Minimize2, ImageOff, ExternalLink } from "lucide-react";
 import { mediaUrl } from "../../services/api";
-import { useText } from "../../i18n/runtime";
+import { useT } from "../../i18n/strings";
 import s from "./Commerce.module.css";
 
 export function FloorPlan({ url, hall }: { url: string; hall: string }) {
-  const tr = useText();
+  const tr = useT();
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);

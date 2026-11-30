@@ -128,3 +128,11 @@ test("a 429 blocks only requests of the same group", async () => {
   assert.deepEqual(await api.post("/api/guest/public/a/pickup/", {}), { ok: true });
   assert.deepEqual(await api.request("/api/guest/public/?limit=48&offset=0"), { ok: true });
 });
+
+test("every interface string has non-empty kk, en and zh translations", async () => {
+  const { strings } = await server.ssrLoadModule("/src/i18n/strings.ts");
+  const missing = Object.entries(strings).filter(
+    ([, row]) => row.length !== 3 || row.some((text) => !text.trim()),
+  );
+  assert.deepEqual(missing, []);
+});

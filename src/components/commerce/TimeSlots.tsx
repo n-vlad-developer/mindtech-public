@@ -1,4 +1,4 @@
-import { useText } from "../../i18n/runtime";
+import { useT } from "../../i18n/strings";
 import s from "./Commerce.module.css";
 
 /** Time chips for one day; values are venue wall-clock "YYYY-MM-DDTHH:mm". */
@@ -16,7 +16,7 @@ export function TimeSlots({
   asap?: boolean;
   label: string;
 }) {
-  const tr = useText();
+  const tr = useT();
   if (!slots.length) return null;
   return (
     <div className={s.timeSlots} role="group" aria-label={label}>

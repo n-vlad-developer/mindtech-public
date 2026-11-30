@@ -27,8 +27,8 @@ import {
 } from "../utils/catalogFilters";
 import { searchRestaurants } from "../utils/searchRestaurants";
 import s from "./HomePage.module.css";
-import { useText } from "../i18n/runtime";
-import { useMoney } from "../i18n/commerce";
+import { useContent, useT, type TextKey } from "../i18n/strings";
+import { useMoney } from "../i18n/money";
 
 interface HomePageProps {
   state: RestaurantsState;
@@ -54,14 +54,15 @@ const PICKS = [
   { level: 1, title: "Топ заведений", badge: "Топ" },
 ] as const;
 
-const FILTERS: { key: keyof CatalogFilters; label: string }[] = [
+const FILTERS: { key: keyof CatalogFilters; label: TextKey }[] = [
   { key: "pickup", label: "Самовывоз" },
   { key: "open", label: "Открыто сейчас" },
   { key: "discount", label: "Со скидкой" },
 ];
 
 export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePageProps) {
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const money = useMoney();
   const now = useNow();
   const { t, locale } = useI18n();
@@ -92,15 +93,17 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   // Small pick sections are merged into the catalog with a badge on the card.
   const layout = useMemo(() => {
     if (!all) return null;
-    const sections: { level: number; title: string; venues: Restaurant[] }[] = [];
-    const highlighted: { venue: Restaurant; badge: string }[] = [];
+    const sections: { level: number; title: TextKey; venues: Restaurant[] }[] = [];
+    const highlighted: { venue: Restaurant; badge: TextKey }[] = [];
     for (const pick of PICKS) {
       const venues = all.filter((v) => v.promotionLevel === pick.level);
       if (venues.length >= MIN_SECTION) sections.push({ ...pick, venues });
       else highlighted.push(...venues.map((venue) => ({ venue, badge: pick.badge })));
     }
     const catalog = [...highlighted.map((h) => h.venue), ...all.filter((v) => !v.promotionLevel)];
-    const badges = Object.fromEntries(highlighted.map((h) => [h.venue.id, h.badge]));
+    const badges: Record<string, TextKey> = Object.fromEntries(
+      highlighted.map((h) => [h.venue.id, h.badge]),
+    );
     return { sections, catalog, badges };
   }, [all]);
 
@@ -210,7 +213,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
                   <div className={s.resultPhoto}>
                     <FoodImage dish={dish} />
                   </div>
-                  <strong>{tr(dish.name)}</strong>
+                  <strong>{content(dish.name)}</strong>
                   <small>{venue}</small>
                   <b>{money(Number(dish.price), dish.currency)}</b>
                 </a>
@@ -263,7 +266,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
 
 /** "Your cart at X — continue" for the last venue, read from storage without loading the venue. */
 function ContinueCart({ venues }: { venues: Restaurant[] | null }) {
-  const tr = useText();
+  const tr = useT();
   const [saved] = useState(() => {
     const slug = readLastVenue();
     const count = slug ? readCart(slug).reduce((n, line) => n + line.qty, 0) : 0;

@@ -1,3 +1,4 @@
+import type { TextKey } from "../../../i18n/strings";
 import { useEffect, useState } from "react";
 import { watchStatus } from "../../../services/live";
 import { readOwner } from "../../../services/operations";
@@ -8,7 +9,7 @@ import { pickupTerminal } from "../../../utils/order";
 /** The guest's current pickup order at this venue, live until it is collected or cancelled. */
 export function useCurrentOrder(slug: string) {
   const [order, setOrder] = useState<PickupOrder | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TextKey | "">("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!slug) return;

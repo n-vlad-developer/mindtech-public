@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingBag, MessageSquare } from "lucide-react";
 import { useI18n } from "../../i18n/context";
-import { useText } from "../../i18n/runtime";
-import { useMoney } from "../../i18n/commerce";
+import { useContent, useT } from "../../i18n/strings";
+import { useMoney } from "../../i18n/money";
 import { getModifiers } from "../../services/menu.service";
 import type { Item, ModifierGroup } from "../../types/public-api";
 import { modifierValid, cents } from "../../utils/order";
@@ -12,7 +12,8 @@ import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
 export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
   const { locale } = useI18n();
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const money = useMoney();
   const { slug, add, canOrder } = useCommerce();
   const [groups, setGroups] = useState<ModifierGroup[] | null>(item.has_modifiers ? null : []);
@@ -42,7 +43,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
     ) || [];
   const price = (cents(item.price) + mods.reduce((n, m) => n + cents(m.price) * m.qty, 0)) / 100;
   return (
-    <Modal title={tr(item.name)} onClose={close} className={s.itemModal}>
+    <Modal title={content(item.name)} onClose={close} className={s.itemModal}>
       <div className={s.itemLayout} data-has-image={Boolean(item.image_src || item.image_url)}>
         {(item.image_src || item.image_url) && (
           <div className={s.itemPhoto}>
@@ -50,9 +51,9 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
           </div>
         )}
         <div className={s.itemContent}>
-          <h3 className={s.itemTitle}>{tr(item.name)}</h3>
+          <h3 className={s.itemTitle}>{content(item.name)}</h3>
           <strong className={s.itemPrice}>{money(Number(item.price), item.currency)}</strong>
-          {item.description && <p className={s.itemDescription}>{tr(item.description)}</p>}
+          {item.description && <p className={s.itemDescription}>{content(item.description)}</p>}
           <div className={s.heroTags}>
             {item.weight != null && (
               <span>
@@ -82,7 +83,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
             groups.map((g) => (
               <section className={s.modifierGroup} key={g.id}>
                 <h3>
-                  {tr(g.name)} {g.required && <small>{tr("Обязательно")}</small>}
+                  {content(g.name)} {g.required && <small>{tr("Обязательно")}</small>}
                 </h3>
                 <p className={s.muted}>
                   {tr("Выберите от")} {Math.max(g.min_select, g.required ? 1 : 0)}
@@ -91,13 +92,13 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
                 {g.items.map((m) => (
                   <div className={s.modifierRow} key={m.id}>
                     <div>
-                      {tr(m.name)}
+                      {content(m.name)}
                       <small>{money(Number(m.price), m.currency)}</small>
                     </div>
                     <div className={s.quantity}>
                       <button
                         disabled={!selected[m.id]}
-                        aria-label={`${tr("Убрать")} ${tr(m.name)}`}
+                        aria-label={`${tr("Убрать")} ${content(m.name)}`}
                         onClick={() =>
                           setSelected((p) => ({ ...p, [m.id]: Math.max(0, (p[m.id] || 0) - 1) }))
                         }
@@ -106,7 +107,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
                       </button>
                       <span>{selected[m.id] || 0}</span>
                       <button
-                        aria-label={`${tr("Добавить")} ${tr(m.name)}`}
+                        aria-label={`${tr("Добавить")} ${content(m.name)}`}
                         disabled={
                           !m.is_available ||
                           (selected[m.id] || 0) >= 99 ||
@@ -151,7 +152,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
             <button
               type="button"
               disabled={qty <= 1}
-              aria-label={`${tr("Убрать")} ${tr(item.name)}`}
+              aria-label={`${tr("Убрать")} ${content(item.name)}`}
               onClick={() => setQty((n) => Math.max(1, n - 1))}
             >
               <Minus size={16} />
@@ -160,7 +161,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
             <button
               type="button"
               disabled={qty >= 99}
-              aria-label={`${tr("Добавить")} ${tr(item.name)}`}
+              aria-label={`${tr("Добавить")} ${content(item.name)}`}
               onClick={() => setQty((n) => Math.min(99, n + 1))}
             >
               <Plus size={16} />

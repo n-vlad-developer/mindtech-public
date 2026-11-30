@@ -1,5 +1,5 @@
 import { Armchair, Check } from "lucide-react";
-import { useText } from "../../../i18n/runtime";
+import { useContent, useT } from "../../../i18n/strings";
 import type { Availability } from "../../../types/public-api";
 import { FloorPlan } from "../FloorPlan";
 import s from "../Commerce.module.css";
@@ -18,7 +18,8 @@ export function TablePicker({
   busy: boolean;
   onSelect: (key: string) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   return (
     <>
       <div className={s.halls}>
@@ -27,11 +28,11 @@ export function TablePicker({
             <div className={s.hallHeading}>
               <div>
                 <span>{tr("Выберите стол")}</span>
-                <h3>{tr(h.name)}</h3>
+                <h3>{content(h.name)}</h3>
               </div>
               <Armchair size={24} />
             </div>
-            {h.plan_url && <FloorPlan key={h.plan_url} url={h.plan_url} hall={tr(h.name)} />}
+            {h.plan_url && <FloorPlan key={h.plan_url} url={h.plan_url} hall={content(h.name)} />}
             <div className={s.tableGrid}>
               {h.is_vip && h.vip_available && (
                 <button

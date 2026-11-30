@@ -1,7 +1,7 @@
 import { MessageSquare, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useMoney } from "../../../i18n/commerce";
-import { useText } from "../../../i18n/runtime";
+import { useMoney } from "../../../i18n/money";
+import { useContent, useT } from "../../../i18n/strings";
 import type { Bootstrap, CartLine } from "../../../types/public-api";
 import { lineCents } from "../../../utils/order";
 import { CheckoutForm } from "../checkout/CheckoutForm";
@@ -38,7 +38,8 @@ export function CartPanel({
   onClear: () => void;
   close: () => void;
 }) {
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const money = useMoney();
   const [confirmClear, setConfirmClear] = useState(false);
   const { busy, notice } = checkout;
@@ -107,16 +108,16 @@ export function CartPanel({
                     <FoodImage dish={l.item} />
                   </div>
                   <div className={s.lineInfo}>
-                    <h3>{tr(l.item.name)}</h3>
+                    <h3>{content(l.item.name)}</h3>
                     {l.modifiers.map((m) => (
                       <p key={m.id}>
-                        {tr(m.name)} × {m.qty}
+                        {content(m.name)} × {m.qty}
                       </p>
                     ))}
                     {l.comment && <p>{l.comment}</p>}
                     <strong>{money(lineCents(l) / 100, l.item.currency)}</strong>
                   </div>
-                  <Quantity id={l.key} name={tr(l.item.name)} />
+                  <Quantity id={l.key} name={content(l.item.name)} />
                 </div>
               ))}
             </div>

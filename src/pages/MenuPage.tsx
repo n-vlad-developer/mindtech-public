@@ -16,7 +16,7 @@ import {
 import { useCommerce } from "../components/commerce/commerce-context";
 import { DishCard } from "../components/commerce/DishCard";
 import { ScrollRow } from "../components/ui/ScrollRow";
-import { useText } from "../i18n/runtime";
+import { useContent, useT } from "../i18n/strings";
 import { useI18n } from "../i18n/context";
 import { mediaUrl } from "../services/api";
 import { searchMenu } from "../services/menu.service";
@@ -38,7 +38,8 @@ export function MenuPage({ query }: { query: string }) {
     openBooking,
     slug,
   } = useCommerce();
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const cover = boot ? venueCover(boot.venue) : "";
   const hours = useOpeningStatus(boot?.venue.opening_hours, boot?.venue.timezone);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -199,7 +200,7 @@ export function MenuPage({ query }: { query: string }) {
         <nav className={s.menuTabs} aria-label={tr("Выберите меню")}>
           {boot.menus.map((m) => (
             <button key={m.id} aria-pressed={m.id === menuId} onClick={() => selectMenu(m.id)}>
-              {tr(m.name)}
+              {content(m.name)}
             </button>
           ))}
         </nav>
@@ -224,7 +225,7 @@ export function MenuPage({ query }: { query: string }) {
               aria-pressed={category === c.id}
               onClick={() => setSelected({ menu: menuId, id: c.id })}
             >
-              {tr(c.name)}
+              {content(c.name)}
             </button>
           ))}
         </ScrollRow>

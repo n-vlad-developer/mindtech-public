@@ -1,10 +1,10 @@
 import { useNow } from "./useNow";
-import { useText } from "../i18n/runtime";
+import { useT } from "../i18n/strings";
 import { openingStatus } from "../utils/opening";
 import type { Venue } from "../types/public-api";
 export function useOpeningStatus(schedule: Venue["opening_hours"], timezone?: string) {
   const now = useNow(),
-    tr = useText(),
+    tr = useT(),
     state = openingStatus(schedule, timezone, now);
   return {
     closed: state?.closed ?? false,

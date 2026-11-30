@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Plus, Minus, UtensilsCrossed } from "lucide-react";
 import { mediaUrl } from "../../services/api";
 import type { Item } from "../../types/public-api";
-import { useMoney } from "../../i18n/commerce";
-import { useText } from "../../i18n/runtime";
+import { useMoney } from "../../i18n/money";
+import { useContent, useT } from "../../i18n/strings";
 import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
 export function FoodImage({ dish }: { dish: Item }) {
-  const tr = useText();
+  const content = useContent();
   const [failed, setFailed] = useState("");
   const src = mediaUrl(dish.image_src || dish.image_url);
   return !src || failed === src ? (
@@ -15,12 +15,12 @@ export function FoodImage({ dish }: { dish: Item }) {
       <UtensilsCrossed size={32} />
     </div>
   ) : (
-    <img src={src} alt={tr(dish.name)} loading="lazy" onError={() => setFailed(src)} />
+    <img src={src} alt={content(dish.name)} loading="lazy" onError={() => setFailed(src)} />
   );
 }
 export function Quantity({ id, name }: { id: string; name: string }) {
   const { lines, change } = useCommerce();
-  const tr = useText();
+  const tr = useT();
   const qty = lines.find((l) => l.key === id)?.qty || 0;
   return (
     <div className={s.quantity}>
@@ -39,7 +39,8 @@ export function Quantity({ id, name }: { id: string; name: string }) {
   );
 }
 export function DishCard({ dish }: { dish: Item }) {
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const money = useMoney();
   const { canOrder, openDish, lines } = useCommerce();
   const dishLines = lines.filter((l) => l.item.id === dish.id);
@@ -49,9 +50,13 @@ export function DishCard({ dish }: { dish: Item }) {
   const stepper = !dish.has_modifiers && dishLines.length === 1 && dishLines[0].key === plainKey;
   return (
     <article className={s.dish}>
-      <button className={s.dishImage} onClick={() => openDish(dish)} aria-label={tr(dish.name)}>
+      <button
+        className={s.dishImage}
+        onClick={() => openDish(dish)}
+        aria-label={content(dish.name)}
+      >
         <FoodImage dish={dish} />
-        {dish.tags?.[0] && <span className={s.dishBadge}>{tr(dish.tags[0])}</span>}
+        {dish.tags?.[0] && <span className={s.dishBadge}>{content(dish.tags[0])}</span>}
         {inCart > 0 && (
           <span className={s.inCartBadge}>
             {tr("В корзине: {n}").replace("{n}", String(inCart))}
@@ -64,17 +69,17 @@ export function DishCard({ dish }: { dish: Item }) {
             {dish.weight} {dish.weight_unit}
           </span>
         )}
-        <h3>{tr(dish.name)}</h3>
-        {dish.description && <p>{tr(dish.description)}</p>}
+        <h3>{content(dish.name)}</h3>
+        {dish.description && <p>{content(dish.description)}</p>}
         <div className={s.dishBottom}>
           <strong>{money(Number(dish.price), dish.currency)}</strong>
           {canOrder && dish.is_available && stepper && (
-            <Quantity id={plainKey} name={tr(dish.name)} />
+            <Quantity id={plainKey} name={content(dish.name)} />
           )}
           {canOrder && dish.is_available && !stepper && (
             <button
               className={s.addButton}
-              aria-label={`${tr("Добавить")} ${tr(dish.name)}`}
+              aria-label={`${tr("Добавить")} ${content(dish.name)}`}
               onClick={() => openDish(dish)}
             >
               <Plus size={18} />

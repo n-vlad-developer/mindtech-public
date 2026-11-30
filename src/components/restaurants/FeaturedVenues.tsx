@@ -10,7 +10,7 @@ import {
   Play,
   UtensilsCrossed,
 } from "lucide-react";
-import { useText } from "../../i18n/runtime";
+import { useT } from "../../i18n/strings";
 import { useI18n } from "../../i18n/context";
 import type { Restaurant } from "../../types/restaurant";
 import s from "./FeaturedVenues.module.css";
@@ -22,7 +22,7 @@ export function FeaturedVenues({ venues }: { venues: Restaurant[] }) {
   const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
-  const tr = useText();
+  const tr = useT();
   const { locale } = useI18n();
   const active = Math.min(index, venues.length - 1);
   function show(i: number) {

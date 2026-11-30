@@ -2,7 +2,7 @@ import { CalendarDays } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { appConfig } from "../../../config/app.config";
 import { useNow } from "../../../hooks/useNow";
-import { useText } from "../../../i18n/runtime";
+import { useT, type TextKey } from "../../../i18n/strings";
 import { ApiError } from "../../../services/api";
 import { watchStatus } from "../../../services/live";
 import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
@@ -23,10 +23,10 @@ import { ReservationReceipt } from "./ReservationReceipt";
 import { TablePicker } from "./TablePicker";
 import s from "../Commerce.module.css";
 
-const FAILED = "Не удалось обновить данные. Попробуйте ещё раз.";
+const FAILED: TextKey = "Не удалось обновить данные. Попробуйте ещё раз.";
 
 export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => void }) {
-  const tr = useText();
+  const tr = useT();
   const now = useNow();
   const slug = boot.venue.slug;
   const zone = boot.venue.timezone;
@@ -40,7 +40,7 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TextKey | "">("");
   const [restoring, setRestoring] = useState(() => Boolean(readOwner(slug, "reservations")));
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [attempt, setAttempt] = useState(0);

@@ -1,5 +1,5 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
-import { useText } from "../../../i18n/runtime";
+import { useT } from "../../../i18n/strings";
 import type { Bootstrap } from "../../../types/public-api";
 import { Consent, ContactFields } from "../CheckoutFields";
 import type { Checkout } from "../hooks/useCheckout";
@@ -9,7 +9,7 @@ import s from "../Commerce.module.css";
 
 /** Pickup details step of the cart dialog; submitted by the "Place order" button in the footer. */
 export function CheckoutForm({ boot, checkout }: { boot: Bootstrap; checkout: Checkout }) {
-  const tr = useText();
+  const tr = useT();
   return (
     <>
       <button className={s.back} disabled={checkout.busy} onClick={() => checkout.setOpen(false)}>

@@ -1,3 +1,4 @@
+import type { TextKey } from "../../i18n/strings";
 import { m, type Variants } from "motion/react";
 import type { Restaurant } from "../../types/restaurant";
 import { RestaurantCard } from "./RestaurantCard";
@@ -8,7 +9,7 @@ interface RestaurantGridProps {
   /** Entrance animation starts once the splash has left. */
   ready: boolean;
   /** Optional label per venue id, e.g. "Топ" for picks merged into the catalog. */
-  badges?: Record<string, string>;
+  badges?: Record<string, TextKey>;
 }
 
 /** Cards that may be visible on the first screen (3 columns × 2 rows). */

@@ -1,6 +1,6 @@
 import { Clock3 } from "lucide-react";
 import { useI18n } from "../../../i18n/context";
-import { useText } from "../../../i18n/runtime";
+import { useT } from "../../../i18n/strings";
 import type { Venue } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
 import { TimeSlots } from "../TimeSlots";
@@ -21,7 +21,7 @@ export function ArrivalPicker({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   const { locale } = useI18n();
   const { days, slots } = arrivalDays(schedule, zone, now);
   const daySlots = slots?.[value.slice(0, 10)] ?? [];

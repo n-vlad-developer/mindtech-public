@@ -3,7 +3,7 @@ import { useOpeningStatus } from "../../hooks/useOpeningStatus";
 import { ArrowUpRight, MapPin, ShoppingBag, Star, Tag, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "../../i18n/context";
-import { useText } from "../../i18n/runtime";
+import { useT, type TextKey } from "../../i18n/strings";
 import { LOCALES } from "../../i18n/locales";
 import type { Restaurant } from "../../types/restaurant";
 import s from "./RestaurantCard.module.css";
@@ -13,12 +13,12 @@ interface RestaurantCardProps {
   /** Above-the-fold cards load their cover eagerly. */
   priority?: boolean;
   /** Small accent label above the name (Russian source text, translated here). */
-  highlight?: string;
+  highlight?: TextKey;
 }
 
 export function RestaurantCard({ restaurant, priority = false, highlight }: RestaurantCardProps) {
   const { t, l, locale } = useI18n();
-  const tr = useText();
+  const tr = useT();
   const { name, logoUrl, pickupAvailable, promotion, rating } = restaurant;
   const [failedCover, setFailedCover] = useState<string>();
   const [logoFailed, setLogoFailed] = useState(false);

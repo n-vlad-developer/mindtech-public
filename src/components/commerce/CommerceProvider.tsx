@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { closePanel, openPanel, switchPanel, useRoute } from "../../app/navigation";
 import { useI18n } from "../../i18n/context";
-import { useText } from "../../i18n/runtime";
+import { useContent, useT } from "../../i18n/strings";
 import type { Item, Modifier } from "../../types/public-api";
 import { totals } from "../../utils/order";
 import { BookingPanel } from "./booking/BookingPanel";
@@ -21,7 +21,8 @@ import { OrderPanel } from "./OrderPanel";
  */
 export function CommerceProvider({ slug, children }: { slug: string; children: ReactNode }) {
   const { locale } = useI18n();
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const cart = useCart(slug);
   const menu = useVenueMenu(slug, locale, cart.syncItems);
   const current = useCurrentOrder(slug);
@@ -72,7 +73,10 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
 
   function add(item: Item, modifiers: (Modifier & { qty: number })[], note: string, qty = 1) {
     if (!canOrder || !cart.add(item, modifiers, note, qty)) return false;
-    setToast({ id: Date.now(), text: tr("Добавлено: {name}").replace("{name}", tr(item.name)) });
+    setToast({
+      id: Date.now(),
+      text: tr("Добавлено: {name}").replace("{name}", content(item.name)),
+    });
     return true;
   }
 
@@ -90,7 +94,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     menuId: menu.menuId,
     selectMenu: menu.setMenuId,
     loading: menu.loading,
-    error: tr(menu.error),
+    error: menu.error ? tr(menu.error) : "",
     reload: menu.reload,
     lines: cart.lines,
     add,

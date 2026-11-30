@@ -1,6 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { useNow } from "../../../hooks/useNow";
-import { useText } from "../../../i18n/runtime";
+import { useT } from "../../../i18n/strings";
 import type { Bootstrap } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
 import { TimeSlots } from "../TimeSlots";
@@ -21,7 +21,7 @@ export function PickupTimeField({
   day: number;
   onDayChange: (day: number) => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   const now = useNow();
   const zone = boot.pickup.timezone;
   const days = pickupSlotDays(boot, now);

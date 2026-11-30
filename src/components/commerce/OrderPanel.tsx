@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Check, Clock, ShoppingBag, MapPin, ArrowUpRight, CreditCard } from "lucide-react";
 import { useI18n } from "../../i18n/context";
-import { useText } from "../../i18n/runtime";
-import { useMoney } from "../../i18n/commerce";
+import { useContent, useT, type TextKey } from "../../i18n/strings";
+import { useMoney } from "../../i18n/money";
 import { cancelPickup } from "../../services/orders.service";
 import { readOwner } from "../../services/operations";
 import { safeLink } from "../../utils/order";
@@ -19,19 +19,20 @@ export function OrderPanel({
   close,
 }: {
   order: PickupOrder | null;
-  error: string;
+  error: TextKey | "";
   refresh: () => void;
   update: (o: PickupOrder) => void;
   close: () => void;
 }) {
-  const tr = useText();
+  const tr = useT();
+  const content = useContent();
   const { locale } = useI18n();
   const money = useMoney();
   const { slug, boot } = useCommerce();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const statuses: Record<string, string> = {
+  const statuses: Record<string, TextKey> = {
     submitted: "Заказ отправлен",
     accepted: "Принят в работу",
     collected: "Заказ получен",
@@ -123,10 +124,10 @@ export function OrderPanel({
               {order.order.items.map((l) => (
                 <div key={l.id}>
                   <span>
-                    {tr(l.name)} × {l.qty}
+                    {content(l.name)} × {l.qty}
                     {l.modifiers.map((m, i) => (
                       <small key={i}>
-                        {tr(m.name)} × {m.qty}
+                        {content(m.name)} × {m.qty}
                       </small>
                     ))}
                   </span>

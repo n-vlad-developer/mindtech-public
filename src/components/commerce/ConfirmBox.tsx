@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { useText } from "../../i18n/runtime";
+import { useT, type TextKey } from "../../i18n/strings";
 import s from "./Commerce.module.css";
 
 /**
@@ -16,13 +16,13 @@ export function ConfirmBox({
   onCancel,
 }: {
   title: string;
-  text?: string;
+  text?: TextKey;
   confirmLabel: string;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   const titleId = useId();
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);

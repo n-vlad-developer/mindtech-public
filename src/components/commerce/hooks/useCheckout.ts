@@ -1,3 +1,4 @@
+import type { TextKey } from "../../../i18n/strings";
 import { useRef, useState, type FormEvent } from "react";
 import type { Locale } from "../../../i18n/locales";
 import { ApiError } from "../../../services/api";
@@ -46,7 +47,7 @@ export function useCheckout({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<TextKey | "">("");
   const [comment, setComment] = useState("");
   const [payment, setPayment] = useState("");
   const [time, setTime] = useState("");

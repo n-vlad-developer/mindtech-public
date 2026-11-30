@@ -1,6 +1,6 @@
 import { Check, ShoppingBag } from "lucide-react";
-import { useMoney } from "../../../i18n/commerce";
-import { useText } from "../../../i18n/runtime";
+import { useMoney } from "../../../i18n/money";
+import { useT } from "../../../i18n/strings";
 import s from "../Commerce.module.css";
 
 /** Floating cart button on phones (the header cart is hidden there). */
@@ -19,7 +19,7 @@ export function MobileCartButton({
   currency: string;
   onClick: () => void;
 }) {
-  const tr = useText();
+  const tr = useT();
   const money = useMoney();
   return (
     <button className={s.mobileCart} onClick={onClick}>
