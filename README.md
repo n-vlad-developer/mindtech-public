@@ -69,25 +69,33 @@ npm test              # юнит-тесты (node --test)
 
 ```
 src/
-  app/App.tsx                 каркас, выбор страницы по URL, лоадер Q1
-  pages/HomePage.tsx          каталог: карусель, подборки, поиск заведений и блюд
-  pages/MenuPage.tsx          страница заведения и меню
-  components/commerce/        корзина и оформление (CommerceProvider), карточка блюда (ItemPanel),
-                              статус заказа (OrderPanel), бронь (BookingPanel, FloorPlan), оценка (ReviewPanel)
-  components/restaurants/     карточки, сетка, карусель заведений
-  components/layout/          Header, Footer (MindTech)
-  components/ui/              логотип, лоадер, поиск, выбор языка, состояния загрузки/ошибки
-  hooks/                      useRestaurants (каталог + live-обновления), useSplash, useNow, useOpeningStatus
-  services/                   api (HTTP), live (WebSocket + опрос), menu, restaurants, operations (идемпотентные заказы/брони)
-  i18n/                       языки, строки интерфейса, словари переводов
-  utils/                      деньги и время (order), телефон, часы работы, кухни, поиск
-  types/public-api.ts         типы публичного API
-  types/restaurant.ts         внутренняя модель заведения для карточек
-  styles/tokens.css           дизайн-токены Q1
+  app/App.tsx                    каркас, выбор страницы по URL, лоадер Q1
+  app/navigation.ts              навигация на History API, маршруты панелей
+  pages/HomePage.tsx             каталог: оффер, фильтры, карусель, подборки, поиск заведений и блюд
+  pages/MenuPage.tsx             страница заведения и меню
+  components/commerce/
+    CommerceProvider.tsx         связывает хуки и диалоги заведения
+    hooks/                       useVenueMenu, useCart, useCheckout, useCurrentOrder
+    cart/                        диалог корзины, мобильная кнопка корзины, тост «Добавлено»
+    checkout/                    форма самовывоза, слоты времени, способы оплаты, тексты ошибок
+    booking/                     бронь: дата и время, гости, выбор стола, статус брони
+    ItemPanel, OrderPanel, ReviewPanel, DishCard, Modal, ConfirmBox, TimeSlots, FloorPlan
+  components/restaurants/        карточки, сетка, карусель заведений
+  components/layout/             Header, Footer (MindTech)
+  components/ui/                 логотип, лоадер, поиск, выбор языка, ScrollRow, состояния
+  hooks/                         useRestaurants (каталог + live), useDishSearch, useSplash, useNow, useOpeningStatus
+  services/                      api (HTTP, лимиты 429 по группам), paginate, live (WebSocket + опрос),
+                                 menu, restaurants, orders (заказ/бронь), operations (идемпотентность), cartStorage
+  i18n/                          языки, strings (типизированные строки), translations, money, backend-dictionary
+  utils/                         деньги и время (order), слоты (slots), фильтры каталога, телефон, часы работы, кухни, поиск
+  types/public-api.ts            типы публичного API
+  types/restaurant.ts            модель заведения для карточек
+  styles/tokens.css              дизайн-токены Q1
 tests/
-  public-api.test.mjs         юнит-тесты утилит и идемпотентности
-  fixture-server.mjs          локальный мок-сервер API на фикстурах (порт 18300)
-docs/                         запросы и обратная связь для бэкенда
+  public-api.test.mjs            утилиты, деньги, время, идемпотентность заказов
+  catalog.test.mjs               слоты, фильтры, пагинация, лимиты 429, полнота переводов
+  fixture-server.mjs             локальный мок-сервер API на фикстурах (порт 18300)
+docs/                            запросы и обратная связь для бэкенда
 ```
 
 ## Маршруты и хостинг
