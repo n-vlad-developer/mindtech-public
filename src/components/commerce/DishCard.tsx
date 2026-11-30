@@ -41,12 +41,22 @@ export function Quantity({ id, name }: { id: string; name: string }) {
 export function DishCard({ dish }: { dish: Item }) {
   const tr = useText();
   const money = useMoney();
-  const { canOrder, openDish } = useCommerce();
+  const { canOrder, openDish, lines } = useCommerce();
+  const dishLines = lines.filter((l) => l.item.id === dish.id);
+  const inCart = dishLines.reduce((n, l) => n + l.qty, 0);
+  // Same key format as add(): no modifiers, no note. Such a dish gets an inline stepper.
+  const plainKey = JSON.stringify([dish.id, [], ""]);
+  const stepper = !dish.has_modifiers && dishLines.length === 1 && dishLines[0].key === plainKey;
   return (
     <article className={s.dish}>
       <button className={s.dishImage} onClick={() => openDish(dish)} aria-label={tr(dish.name)}>
         <FoodImage dish={dish} />
         {dish.tags?.[0] && <span className={s.dishBadge}>{tr(dish.tags[0])}</span>}
+        {inCart > 0 && (
+          <span className={s.inCartBadge}>
+            {tr("В корзине: {n}").replace("{n}", String(inCart))}
+          </span>
+        )}
       </button>
       <div className={s.dishBody}>
         {dish.weight != null && (
@@ -58,7 +68,10 @@ export function DishCard({ dish }: { dish: Item }) {
         {dish.description && <p>{tr(dish.description)}</p>}
         <div className={s.dishBottom}>
           <strong>{money(Number(dish.price), dish.currency)}</strong>
-          {canOrder && dish.is_available && (
+          {canOrder && dish.is_available && stepper && (
+            <Quantity id={plainKey} name={tr(dish.name)} />
+          )}
+          {canOrder && dish.is_available && !stepper && (
             <button
               className={s.addButton}
               aria-label={`${tr("Добавить")} ${tr(dish.name)}`}

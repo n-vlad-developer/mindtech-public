@@ -38,3 +38,13 @@
   color: var(--q1-text-secondary);
   letter-spacing: 0.025em;
 }
+
+/* Phones: the Q1 mark alone keeps the brand and the home link without crowding the header. */
+@media (max-width: 767px) {
+  .mark {
+    width: 44px;
+  }
+  .text {
+    display: none;
+  }
+}

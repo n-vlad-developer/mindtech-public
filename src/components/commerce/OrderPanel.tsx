@@ -8,6 +8,7 @@ import { readOwner } from "../../services/operations";
 import { safeLink } from "../../utils/order";
 import type { PickupOrder } from "../../types/public-api";
 import { Modal } from "./Modal";
+import { ConfirmBox } from "./ConfirmBox";
 import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
 export function OrderPanel({
@@ -138,13 +139,20 @@ export function OrderPanel({
                 </div>
               ))}
             </section>
-            {order.can_cancel && (
-              <button className={s.cancelButton} disabled={busy} onClick={cancel}>
-                {confirm ? "✓ " : ""}
-                {tr("Отменить заказ")}
-                {confirm ? "?" : ""}
-              </button>
-            )}
+            {order.can_cancel &&
+              (confirm ? (
+                <ConfirmBox
+                  title={tr("Отменить заказ #{id}?").replace("{id}", String(order.order.id))}
+                  confirmLabel={tr("Да, отменить")}
+                  busy={busy}
+                  onConfirm={cancel}
+                  onCancel={() => setConfirm(false)}
+                />
+              ) : (
+                <button className={s.cancelButton} disabled={busy} onClick={cancel}>
+                  {tr("Отменить заказ")}
+                </button>
+              ))}
           </>
         )}
       </div>

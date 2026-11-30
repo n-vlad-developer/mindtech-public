@@ -13,7 +13,6 @@ import {
   MessageSquare,
   ArrowLeft,
 } from "lucide-react";
-import { appConfig } from "../../config/app.config";
 import { useI18n } from "../../i18n/context";
 import { useMoney } from "../../i18n/commerce";
 import { useText } from "../../i18n/runtime";
@@ -21,8 +20,8 @@ import { ApiError, post, publicPath, request } from "../../services/api";
 import { getBootstrap, getMenu, getModifiers } from "../../services/menu.service";
 import { watchStatus } from "../../services/live";
 import { createOperation, ensureOwner, readOwner } from "../../services/operations";
+import { readCart, writeCart } from "../../services/cartStorage";
 import {
-  cents,
   totals,
   lineCents,
   modifierValid,
@@ -45,6 +44,9 @@ import { OrderPanel } from "./OrderPanel";
 import { BookingPanel } from "./BookingPanel";
 import { FoodImage, Quantity } from "./DishCard";
 import { Consent, ContactFields } from "./CheckoutFields";
+import { ConfirmBox } from "./ConfirmBox";
+import { TimeSlots } from "./TimeSlots";
+import { addDays, daySlots, hasSchedule } from "../../utils/slots";
 import s from "./Commerce.module.css";
 function errorText(e: unknown) {
   if (e instanceof Error && e.message === "storage")
@@ -56,49 +58,25 @@ function errorText(e: unknown) {
   }
   return "Не удалось обновить данные. Попробуйте ещё раз.";
 }
-function readCart(key: string): CartLine[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) || "null");
-    if (data?.version !== 3 || !Array.isArray(data.lines)) return [];
-    return data.lines
-      .filter(
-        (l: CartLine) =>
-          l &&
-          typeof l.key === "string" &&
-          Number.isInteger(l.item?.id) &&
-          Number.isInteger(l.qty) &&
-          l.qty >= 1 &&
-          l.qty <= 99 &&
-          Array.isArray(l.modifiers) &&
-          typeof l.comment === "string" &&
-          l.comment.length <= 500 &&
-          typeof l.item.name === "string" &&
-          /^[A-Z]{3}$/.test(l.item.currency) &&
-          Number.isInteger(l.item.menu_id) &&
-          Number.isFinite(cents(l.item.price)) &&
-          l.modifiers.length <= 100 &&
-          l.modifiers.every(
-            (m) =>
-              m &&
-              Number.isInteger(m.id) &&
-              Number.isInteger(m.qty) &&
-              m.qty >= 1 &&
-              m.qty <= 99 &&
-              typeof m.name === "string" &&
-              Number.isFinite(cents(m.price)),
-          ),
-      )
-      .slice(0, 100);
-  } catch {
-    return [];
-  }
+/** Earliest pickup is this far from now; the backend will provide it (task B3). */
+const PICKUP_LEAD_MS = 30 * 60000;
+/** Today and tomorrow in the venue zone, with pickup slots during opening hours; null without a schedule. */
+function pickupSlotDays(data: Bootstrap, nowMs: number) {
+  const zone = data.pickup.timezone;
+  const schedule = data.venue.opening_hours;
+  if (!hasSchedule(schedule)) return null;
+  const today = wallInput(nowMs, zone).slice(0, 10);
+  const earliest = wallInput(nowMs + PICKUP_LEAD_MS, zone);
+  return [0, 1].map((offset) => {
+    const date = addDays(today, offset);
+    return { date, slots: daySlots(schedule, date, { step: 15, beforeClose: 15, earliest }) };
+  });
 }
 export function CommerceProvider({ slug, children }: { slug: string; children: ReactNode }) {
   const { locale } = useI18n();
   const tr = useText();
   const now = useNow();
   const money = useMoney();
-  const storage = `q1:public-cart:v2:${slug}:${appConfig.apiBaseUrl}`;
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -108,7 +86,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const [attempt, setAttempt] = useState(0);
   const [menuAttempt, setMenuAttempt] = useState(0);
   const loadedMenu = useRef("");
-  const [lines, setLines] = useState<CartLine[]>(() => readCart(storage));
+  const [lines, setLines] = useState<CartLine[]>(() => readCart(slug));
   const [panel, setPanel] = useState<"cart" | "order" | "booking" | null>(() =>
     /\/(order)\/?$/.test(window.location.pathname)
       ? "order"
@@ -119,6 +97,8 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
           : null,
   );
   const [dish, setDish] = useState<Item | null>(null);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -126,6 +106,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const [comment, setComment] = useState("");
   const [payment, setPayment] = useState("");
   const [time, setTime] = useState("");
+  const [pickupDay, setPickupDay] = useState(0);
   const [order, setOrder] = useState<PickupOrder | null>(null);
   const [orderAttempt, setOrderAttempt] = useState(0);
   const [orderError, setOrderError] = useState("");
@@ -199,13 +180,8 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     return () => ac.abort();
   }, [slug, menuId, locale, menuAttempt]);
   useEffect(() => {
-    if (!slug) return;
-    try {
-      localStorage.setItem(storage, JSON.stringify({ version: 3, lines }));
-    } catch {
-      /* Checkout enforces persistent owner storage. */
-    }
-  }, [storage, slug, lines]);
+    if (slug) writeCart(slug, lines);
+  }, [slug, lines]);
   useEffect(() => {
     if (!slug) return;
     const key = readOwner(slug, "pickup");
@@ -237,8 +213,9 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
       (data) => "missing" in data || pickupTerminal(data.status),
     );
   }, [slug, orderAttempt]);
-  function add(item: Item, modifiers: (Modifier & { qty: number })[], note: string) {
+  function add(item: Item, modifiers: (Modifier & { qty: number })[], note: string, qty = 1) {
     if (!canOrder || (lines.length > 0 && lines[0].item.currency !== item.currency)) return false;
+    if (!Number.isInteger(qty) || qty < 1) return false;
     const sorted = [...modifiers].sort((a, b) => a.id - b.id);
     const key = JSON.stringify([item.id, sorted.map((m) => [m.id, m.qty]), note]);
     const existing = lines.find((l) => l.key === key);
@@ -246,12 +223,18 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     setLines((old) => {
       const found = old.find((l) => l.key === key);
       if (found)
-        return old.map((l) => (l.key === key ? { ...l, qty: Math.min(99, l.qty + 1) } : l));
+        return old.map((l) => (l.key === key ? { ...l, qty: Math.min(99, l.qty + qty) } : l));
       if (old.length >= 100) return old;
-      return [...old, { key, item, qty: 1, modifiers: sorted, comment: note }];
+      return [...old, { key, item, qty: Math.min(99, qty), modifiers: sorted, comment: note }];
     });
+    setToast({ id: Date.now(), text: tr("Добавлено: {name}").replace("{name}", tr(item.name)) });
     return true;
   }
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
   function change(key: string, delta: number) {
     setLines((old) =>
       old
@@ -261,6 +244,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   }
   function openCart() {
     setCheckout(false);
+    setConfirmClear(false);
     setNotice("");
     setPanel("cart");
   }
@@ -327,7 +311,12 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
       }
       if (!r.lines.length) return;
       setPayment(r.data.pickup.payment_methods[0] || "");
-      setTime(wallInput(Date.now() + 30 * 60000, r.data.pickup.timezone));
+      const days = pickupSlotDays(r.data, Date.now());
+      if (days) {
+        const firstDay = days.findIndex((d) => d.slots.length > 0);
+        setPickupDay(Math.max(0, firstDay));
+        setTime(firstDay >= 0 ? days[firstDay].slots[0] : "");
+      } else setTime(wallInput(Date.now() + PICKUP_LEAD_MS, r.data.pickup.timezone));
       setCheckout(true);
     } catch (e) {
       setNotice(errorText(e));
@@ -406,6 +395,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
       setBusy(false);
     }
   }
+  const slotDays = checkout && boot ? pickupSlotDays(boot, now) : null;
   const value = {
     slug,
     boot,
@@ -439,11 +429,25 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
         <button className={s.mobileCart} onClick={openCart}>
           <span>
             <ShoppingBag size={20} />
-            {tr("Корзина")} <b>{count}</b>
+            {tr("Корзина")}{" "}
+            <b key={count} className={s.bump}>
+              {count}
+            </b>
           </span>
-          <strong>{money(amounts.total / 100, currency)}</strong>
+          <strong>
+            {amounts.discount > 0 && <s>{money(amounts.subtotal / 100, currency)}</s>}
+            {money(amounts.total / 100, currency)}
+          </strong>
         </button>
       )}
+      <div className={s.toast} role="status" aria-live="polite" data-shown={Boolean(toast)}>
+        {toast && (
+          <span key={toast.id}>
+            <Check size={16} aria-hidden="true" />
+            {toast.text}
+          </span>
+        )}
+      </div>
       {dish && <ItemPanel item={dish} close={() => setDish(null)} />}
       {panel === "booking" && boot && <BookingPanel boot={boot} close={() => setPanel(null)} />}
       {panel === "order" && (
@@ -468,18 +472,29 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
                 <span className={s.eyebrow}>{tr("ВАШ ЗАКАЗ ИЗ")}</span>
                 <h2>{boot?.venue.name}</h2>
               </div>
-              <button
-                disabled={busy}
-                className={s.iconButton}
-                aria-label={tr("Очистить корзину")}
-                onClick={() => {
+              {lines.length > 0 && (
+                <button
+                  disabled={busy || confirmClear}
+                  className={s.iconButton}
+                  aria-label={tr("Очистить корзину")}
+                  onClick={() => setConfirmClear(true)}
+                >
+                  <Trash2 size={18} />
+                </button>
+              )}
+            </div>
+            {confirmClear && lines.length > 0 && (
+              <ConfirmBox
+                title={tr("Очистить корзину?")}
+                confirmLabel={tr("Да, очистить")}
+                onConfirm={() => {
                   setLines([]);
                   setCheckout(false);
+                  setConfirmClear(false);
                 }}
-              >
-                <Trash2 size={18} />
-              </button>
-            </div>
+                onCancel={() => setConfirmClear(false)}
+              />
+            )}
             {notice && (
               <p className={s.notice} role="alert">
                 {tr(notice)}
@@ -513,21 +528,59 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
                 <form id="checkout" className={s.form} onSubmit={submit}>
                   <fieldset disabled={busy}>
                     <ContactFields />
-                    <label>
-                      <span className={s.pickupTimeLabel}>
-                        <CalendarDays size={18} /> {tr("Время выдачи")}
-                      </span>
-                      <input
-                        required
-                        type="datetime-local"
-                        value={time}
-                        onChange={(e) => setTime(e.target.value)}
-                        min={wallInput(now + 60000, boot!.pickup.timezone)}
-                      />
-                      <small>
-                        {tr("Время по часовому поясу заведения")}: {boot?.pickup.timezone}
-                      </small>
-                    </label>
+                    {slotDays ? (
+                      <div className={s.pickupTime}>
+                        <span className={s.pickupTimeLabel}>
+                          <CalendarDays size={18} /> {tr("Время выдачи")}
+                        </span>
+                        <div className={s.dayTabs} role="group" aria-label={tr("Дата")}>
+                          {slotDays.map((day, index) => (
+                            <button
+                              key={day.date}
+                              type="button"
+                              aria-pressed={index === pickupDay}
+                              disabled={!day.slots.length}
+                              onClick={() => {
+                                setPickupDay(index);
+                                if (!time.startsWith(day.date)) setTime(day.slots[0] ?? "");
+                              }}
+                            >
+                              {tr(index === 0 ? "Сегодня" : "Завтра")}
+                            </button>
+                          ))}
+                        </div>
+                        {slotDays[pickupDay]?.slots.length ? (
+                          <TimeSlots
+                            slots={slotDays[pickupDay].slots}
+                            value={time}
+                            onChange={setTime}
+                            asap={pickupDay === 0}
+                            label={tr("Выберите время")}
+                          />
+                        ) : (
+                          <p className={s.muted}>{tr("Нет свободного времени")}</p>
+                        )}
+                        <small>
+                          {tr("Время по часовому поясу заведения")}: {boot?.pickup.timezone}
+                        </small>
+                      </div>
+                    ) : (
+                      <label>
+                        <span className={s.pickupTimeLabel}>
+                          <CalendarDays size={18} /> {tr("Время выдачи")}
+                        </span>
+                        <input
+                          required
+                          type="datetime-local"
+                          value={time}
+                          onChange={(e) => setTime(e.target.value)}
+                          min={wallInput(now + 60000, boot!.pickup.timezone)}
+                        />
+                        <small>
+                          {tr("Время по часовому поясу заведения")}: {boot?.pickup.timezone}
+                        </small>
+                      </label>
+                    )}
                     <div className={s.paymentGroup} role="group" aria-label={tr("Способ оплаты")}>
                       <strong>{tr("Способ оплаты")}</strong>
                       <div>
@@ -642,7 +695,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
                 </div>
                 {checkout ? (
                   <button
-                    disabled={busy || !canOrder}
+                    disabled={busy || !canOrder || !time}
                     className={s.primary}
                     type="submit"
                     form="checkout"

@@ -25,6 +25,12 @@ import { createOperation, ensureOwner, readOwner } from "../../services/operatio
 import { watchStatus } from "../../services/live";
 import { reservationTerminal, wallInput, arrivalRequest } from "../../utils/order";
 import { Modal } from "./Modal";
+import { ConfirmBox } from "./ConfirmBox";
+import { TimeSlots } from "./TimeSlots";
+import { daySlots, hasSchedule } from "../../utils/slots";
+
+/** Earliest arrival from now. */
+const BOOKING_LEAD_MS = 60 * 60000;
 import { Consent, ContactFields } from "./CheckoutFields";
 import s from "./Commerce.module.css";
 export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => void }) {
@@ -35,7 +41,24 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   const slug = boot.venue.slug;
   const zone = boot.venue.timezone;
   const freshOwner = useRef(false);
-  const [start, setStart] = useState(() => wallInput(Date.now() + 3600000, zone));
+  const schedule = boot.venue.opening_hours;
+  /** Arrival slots per day during opening hours (null when the venue has no schedule). */
+  const slotsFor = (day: string, nowMs: number) =>
+    daySlots(schedule, day, {
+      step: 30,
+      beforeClose: 60,
+      earliest: wallInput(nowMs + BOOKING_LEAD_MS, zone),
+    });
+  const initialStart = () => {
+    const nowMs = Date.now();
+    if (hasSchedule(schedule))
+      for (let i = 0; i < 7; i++) {
+        const first = slotsFor(wallInput(nowMs + i * 86400000, zone).slice(0, 10), nowMs)[0];
+        if (first) return first;
+      }
+    return wallInput(nowMs + BOOKING_LEAD_MS, zone);
+  };
+  const [start, setStart] = useState(initialStart);
   const cover = venueCover(boot.venue);
   const [guests, setGuests] = useState(2);
   const [availability, setAvailability] = useState<Availability | null>(null);
@@ -211,6 +234,10 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   const days = Array.from({ length: 7 }, (_, i) =>
     wallInput(now + i * 86400000, zone).slice(0, 10),
   );
+  const daySlotMap = hasSchedule(schedule)
+    ? Object.fromEntries(days.map((day) => [day, slotsFor(day, now)]))
+    : null;
+  const startDaySlots = daySlotMap?.[start.slice(0, 10)] ?? [];
   return (
     <Modal
       title={tr(reservation ? "Моя бронь" : "Забронировать стол")}
@@ -307,19 +334,26 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
               </p>
             )}
             {["pending", "confirmed"].includes(reservation.status) &&
-              Date.parse(reservation.starts_at) > now && (
+              Date.parse(reservation.starts_at) > now &&
+              (confirm ? (
+                <ConfirmBox
+                  title={tr("Отменить бронь?")}
+                  confirmLabel={tr("Да, отменить")}
+                  busy={busy}
+                  onConfirm={cancel}
+                  onCancel={() => setConfirm(false)}
+                />
+              ) : (
                 <button className={s.cancelButton} disabled={busy} onClick={cancel}>
-                  {confirm ? "✓ " : ""}
                   {tr("Отменить бронь")}
-                  {confirm ? "?" : ""}
                 </button>
-              )}
+              ))}
             {reservationTerminal(reservation.status) && (
               <button
                 className={s.primary}
                 onClick={() => {
                   freshOwner.current = true;
-                  setStart(wallInput(Date.now() + 3600000, zone));
+                  setStart(initialStart());
                   setReservation(null);
                   setAgreed(false);
                   invalidate();
@@ -361,8 +395,16 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
                         type="button"
                         key={day}
                         aria-pressed={day === start.slice(0, 10)}
+                        disabled={daySlotMap ? !daySlotMap[day].length : false}
+                        title={
+                          daySlotMap && !daySlotMap[day].length
+                            ? tr("Заведение закрыто в этот день")
+                            : undefined
+                        }
                         onClick={() => {
-                          setStart(day + "T" + (start.slice(11) || "18:00"));
+                          const sameTime = day + "T" + (start.slice(11) || "18:00");
+                          const slots = daySlotMap?.[day];
+                          setStart(slots && !slots.includes(sameTime) ? slots[0] : sameTime);
                           invalidate();
                         }}
                       >
@@ -377,24 +419,48 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
                     );
                   })}
                 </div>
-                <label>
-                  <span className={s.pickupTimeLabel}>
-                    <Clock3 size={18} /> {tr("Дата и время")}
-                  </span>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={start}
-                    min={wallInput(now + 60000, zone)}
-                    onChange={(e) => {
-                      setStart(e.target.value);
-                      invalidate();
-                    }}
-                  />
-                  <small>
-                    {tr("Время по часовому поясу заведения")}: {zone}
-                  </small>
-                </label>
+                {daySlotMap ? (
+                  <div className={s.pickupTime}>
+                    <span className={s.pickupTimeLabel}>
+                      <Clock3 size={18} /> {tr("Время")}
+                    </span>
+                    {startDaySlots.length ? (
+                      <TimeSlots
+                        slots={startDaySlots}
+                        value={start}
+                        onChange={(value) => {
+                          setStart(value);
+                          invalidate();
+                        }}
+                        label={tr("Выберите время")}
+                      />
+                    ) : (
+                      <p className={s.muted}>{tr("Заведение закрыто в этот день")}</p>
+                    )}
+                    <small>
+                      {tr("Время по часовому поясу заведения")}: {zone}
+                    </small>
+                  </div>
+                ) : (
+                  <label>
+                    <span className={s.pickupTimeLabel}>
+                      <Clock3 size={18} /> {tr("Дата и время")}
+                    </span>
+                    <input
+                      type="datetime-local"
+                      required
+                      value={start}
+                      min={wallInput(now + 60000, zone)}
+                      onChange={(e) => {
+                        setStart(e.target.value);
+                        invalidate();
+                      }}
+                    />
+                    <small>
+                      {tr("Время по часовому поясу заведения")}: {zone}
+                    </small>
+                  </label>
+                )}
                 <div className={s.bookingGuestCard}>
                   <label>
                     <span className={s.bookingGuestTitle}>
@@ -437,7 +503,12 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
                     </span>
                   </label>
                 </div>
-                <button className={s.primary} type="button" onClick={find}>
+                <button
+                  className={s.primary}
+                  type="button"
+                  onClick={find}
+                  disabled={daySlotMap ? !startDaySlots.includes(start) : false}
+                >
                   {tr(busy ? "Ищем свободные столы…" : "Найти свободный стол")}
                 </button>
               </fieldset>

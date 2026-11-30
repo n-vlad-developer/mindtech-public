@@ -3,6 +3,7 @@ import { useOpeningStatus } from "../../hooks/useOpeningStatus";
 import { ArrowUpRight, MapPin, ShoppingBag, Star, Tag, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "../../i18n/context";
+import { useText } from "../../i18n/runtime";
 import { LOCALES } from "../../i18n/locales";
 import type { Restaurant } from "../../types/restaurant";
 import s from "./RestaurantCard.module.css";
@@ -11,10 +12,13 @@ interface RestaurantCardProps {
   restaurant: Restaurant;
   /** Above-the-fold cards load their cover eagerly. */
   priority?: boolean;
+  /** Small accent label above the name (Russian source text, translated here). */
+  highlight?: string;
 }
 
-export function RestaurantCard({ restaurant, priority = false }: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, priority = false, highlight }: RestaurantCardProps) {
   const { t, l, locale } = useI18n();
+  const tr = useText();
   const { name, logoUrl, pickupAvailable, promotion, rating } = restaurant;
   const [failedCover, setFailedCover] = useState<string>();
   const [logoFailed, setLogoFailed] = useState(false);
@@ -69,11 +73,15 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
             {hours.label}
           </span>
         )}
-        {promoText && (
+        {promoText ? (
           <span className={s.badge}>
             <Tag size={13} strokeWidth={2.4} aria-hidden="true" />
             {promoText}
           </span>
+        ) : (
+          !pickupAvailable && (
+            <span className={`${s.badge} ${s.badgeQuiet}`}>{tr("Только меню")}</span>
+          )
         )}
       </div>
 
@@ -92,6 +100,7 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
             />
           )}
           <div className={s.heading}>
+            {highlight && <span className={s.highlight}>{tr(highlight)}</span>}
             <h3 className={s.title}>{name}</h3>
             {subtitle && <p className={s.subtitle}>{subtitle}</p>}
           </div>

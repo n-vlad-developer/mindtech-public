@@ -1,4 +1,4 @@
-import { appConfig } from "../config/app.config";
+import { writeLastVenue } from "../services/cartStorage";
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import { CommerceProvider } from "../components/commerce/CommerceProvider";
@@ -62,22 +62,11 @@ function readSlug(): string {
 
 export function App() {
   const [slug, setSlug] = useState(readSlug);
-  const [previousSlug] = useState(() => {
-    try {
-      return localStorage.getItem(`q1:last-venue:${appConfig.apiBaseUrl}`) || "";
-    } catch {
-      return "";
-    }
-  });
+  // The catalog shows a "continue your cart" banner for the last venue instead of
+  // mounting that venue's cart (and polling its bootstrap) on the home page.
   useEffect(() => {
-    if (slug)
-      try {
-        localStorage.setItem(`q1:last-venue:${appConfig.apiBaseUrl}`, slug);
-      } catch {
-        /* Storage is optional for browsing. */
-      }
+    if (slug) writeLastVenue(slug);
   }, [slug]);
-  const commerceSlug = slug || previousSlug;
   useEffect(() => {
     const change = () => setSlug(readSlug());
     window.addEventListener("popstate", change);
@@ -87,7 +76,7 @@ export function App() {
     <LanguageProvider>
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
-          <CommerceProvider key={commerceSlug} slug={commerceSlug}>
+          <CommerceProvider key={slug} slug={slug}>
             <Shell slug={slug} />
           </CommerceProvider>
         </MotionConfig>

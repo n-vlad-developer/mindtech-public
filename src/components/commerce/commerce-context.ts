@@ -18,7 +18,7 @@ export interface CommerceState {
   error: string;
   reload: () => void;
   lines: CartLine[];
-  add: (item: Item, mods: (Modifier & { qty: number })[], comment: string) => boolean;
+  add: (item: Item, mods: (Modifier & { qty: number })[], comment: string, qty?: number) => boolean;
   change: (key: string, delta: number) => void;
   clear: () => void;
   count: number;

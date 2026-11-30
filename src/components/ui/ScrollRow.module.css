@@ -1,0 +1,64 @@
+.wrap {
+  position: relative;
+}
+
+/* Fading edges hint that more items are hidden. */
+.wrap::before,
+.wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 48px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.wrap::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--q1-bg), transparent);
+}
+.wrap::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--q1-bg), transparent);
+}
+.wrap[data-back="true"]::before,
+.wrap[data-forward="true"]::after {
+  opacity: 1;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--q1-line-strong);
+  border-radius: 50%;
+  background: var(--q1-surface-raised);
+  color: var(--q1-text);
+  transform: translateY(-50%);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+.arrow:hover {
+  border-color: var(--q1-accent-line);
+  color: var(--q1-accent);
+}
+.back {
+  left: 0;
+}
+.forward {
+  right: 0;
+}
+
+/* Buttons only for mouse users; touch screens swipe. */
+@media (hover: hover) and (pointer: fine) {
+  .wrap[data-back="true"] .back,
+  .wrap[data-forward="true"] .forward {
+    display: grid;
+  }
+}

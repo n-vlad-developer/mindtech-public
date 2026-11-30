@@ -2839,3 +2839,221 @@
     display: none;
   }
 }
+
+/* ---------- Add-to-cart feedback ---------- */
+
+.toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(24px + var(--safe-bottom));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 11px 16px;
+  border: 1px solid var(--q1-accent-line);
+  border-radius: var(--r-pill);
+  background: var(--q1-surface-raised);
+  color: var(--q1-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.55);
+  animation: toastIn 2600ms var(--ease-out) both;
+}
+
+.toast svg {
+  flex-shrink: 0;
+  color: var(--q1-accent);
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.bump {
+  display: inline-block;
+  animation: bump 420ms var(--ease-out);
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+.mobileCart s {
+  margin-right: 8px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+@media (max-width: 767px) {
+  /* Above the floating mobile cart button. */
+  .toast {
+    bottom: calc(92px + var(--safe-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast > span,
+  .bump {
+    animation: none;
+  }
+}
+
+.inCartBadge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--q1-accent);
+  color: var(--q1-accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Quantity next to "Add to cart" in the dish dialog. */
+.itemFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.itemFooter > .notice {
+  flex-basis: 100%;
+}
+.itemFooter .primary {
+  flex: 1;
+  width: auto;
+}
+.itemFooter .quantity span {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 650;
+}
+
+/* ---------- Inline confirmation ---------- */
+
+.confirmBox {
+  margin-block: 16px;
+  padding: 18px;
+  border: 1px solid rgb(255 138 122 / 0.35);
+  border-radius: 14px;
+  background: rgb(255 138 122 / 0.08);
+}
+.confirmBox strong {
+  display: block;
+  font-size: 16px;
+}
+.confirmBox p {
+  margin-top: 4px;
+  color: var(--q1-text-muted);
+  font-size: 14px;
+}
+.confirmBox > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.danger {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--q1-danger);
+  color: #1a0805;
+  font-weight: 650;
+  cursor: pointer;
+}
+.danger:hover {
+  filter: brightness(1.08);
+}
+.danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- Time slots (pickup and reservations) ---------- */
+
+.pickupTime {
+  display: grid;
+  gap: 10px;
+}
+.pickupTime > small {
+  color: var(--q1-text-faint);
+}
+.dateRail button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.dayTabs {
+  display: flex;
+  gap: 6px;
+}
+.dayTabs button,
+.timeSlots button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--q1-line-strong);
+  border-radius: 12px;
+  background: var(--q1-surface-raised);
+  color: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.dayTabs button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.dayTabs button[aria-pressed="true"],
+.timeSlots button[aria-pressed="true"] {
+  border-color: var(--q1-accent);
+  background: var(--q1-accent);
+  color: var(--q1-accent-ink);
+}
+.timeSlots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+  max-height: 212px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.timeSlots button[data-asap] {
+  grid-column: span 2;
+  display: grid;
+  gap: 2px;
+  line-height: 1.2;
+}
+.timeSlots button small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.timeSlots button:focus-visible,
+.dayTabs button:focus-visible {
+  outline: 2px solid var(--q1-accent);
+  outline-offset: 2px;
+}

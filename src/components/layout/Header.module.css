@@ -88,18 +88,15 @@
   }
 }
 
-/* Hide the complete brand link without leaving an empty row. */
+/* Phones: compact Q1 mark on the left, actions on the right, search below. */
 @media (max-width: 767px) {
   .inner {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: ". actions" "search search";
+    grid-template-areas: "brand actions" "search search";
     column-gap: 8px;
     padding: 10px 0;
     row-gap: 12px;
     min-height: var(--header-h);
-  }
-  .brand {
-    display: none;
   }
   .actions {
     margin-right: 0;
@@ -131,8 +128,8 @@
 
 @media (max-width: 767px) {
   .inner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "actions" "search";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "brand actions" "search search";
     gap: 9px;
     padding: 8px 0 10px;
     min-height: 0;
@@ -140,9 +137,6 @@
   .actions {
     width: 100%;
     gap: 8px;
-  }
-  .actions > div:first-of-type {
-    margin-right: auto;
   }
   .actions .account span {
     display: none;
@@ -166,5 +160,35 @@
   }
   .actions {
     width: auto;
+  }
+}
+
+/* Undiscounted cart total, struck through when the pickup discount applies. */
+.was {
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+@media (max-width: 1100px) {
+  .accountLabel,
+  .was {
+    display: none;
+  }
+}
+
+.bump {
+  display: inline-block;
+  animation: bump 420ms var(--ease-out);
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bump {
+    animation: none;
   }
 }

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCommerce } from "../components/commerce/commerce-context";
 import { DishCard } from "../components/commerce/DishCard";
+import { ScrollRow } from "../components/ui/ScrollRow";
 import { useText } from "../i18n/runtime";
 import { useI18n } from "../i18n/context";
 import { mediaUrl, publicPath, request } from "../services/api";
@@ -215,7 +216,13 @@ export function MenuPage({ query }: { query: string }) {
         </nav>
       )}
       {!searching && !emptyMenu && (
-        <nav className={s.categories} aria-label={tr("Категории меню")}>
+        <ScrollRow
+          className={s.categories}
+          label={tr("Категории меню")}
+          backLabel={tr("Прокрутить категории назад")}
+          forwardLabel={tr("Прокрутить категории вперёд")}
+          activeKey={category}
+        >
           <button
             aria-pressed={category === null}
             onClick={() => setSelected({ menu: menuId, id: null })}
@@ -231,7 +238,7 @@ export function MenuPage({ query }: { query: string }) {
               {tr(c.name)}
             </button>
           ))}
-        </nav>
+        </ScrollRow>
       )}
       {(error || (searching && search?.error)) && (
         <p className={s.notice} role="alert">

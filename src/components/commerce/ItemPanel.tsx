@@ -21,6 +21,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [comment, setComment] = useState("");
   const [addError, setAddError] = useState(false);
+  const [qty, setQty] = useState(1);
   useEffect(() => {
     if (!item.has_modifiers) return;
     const ac = new AbortController();
@@ -146,11 +147,30 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
               {tr("Не удалось добавить блюдо. Проверьте валюту и количество в корзине.")}
             </p>
           )}
+          <div className={s.quantity} role="group" aria-label={tr("Количество")}>
+            <button
+              type="button"
+              disabled={qty <= 1}
+              aria-label={`${tr("Убрать")} ${tr(item.name)}`}
+              onClick={() => setQty((n) => Math.max(1, n - 1))}
+            >
+              <Minus size={16} />
+            </button>
+            <span aria-live="polite">{qty}</span>
+            <button
+              type="button"
+              disabled={qty >= 99}
+              aria-label={`${tr("Добавить")} ${tr(item.name)}`}
+              onClick={() => setQty((n) => Math.min(99, n + 1))}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
           <button
             className={s.primary}
             disabled={error || !groups || !modifierValid(groups, selected) || !item.is_available}
             onClick={() => {
-              if (add(item, mods, comment)) close();
+              if (add(item, mods, comment, qty)) close();
               else setAddError(true);
             }}
           >
@@ -158,7 +178,7 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
               <ShoppingBag size={18} />
               {tr("В корзину")}
             </span>
-            <strong>{money(price, item.currency)}</strong>
+            <strong>{money(price * qty, item.currency)}</strong>
           </button>
         </div>
       )}

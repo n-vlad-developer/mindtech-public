@@ -30,8 +30,19 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
   const tr = useText();
   const money = useMoney();
   const { t } = useI18n();
-  const { count, total, openCart, canOrder, currency, order, openOrder, openBooking, boot, slug } =
-    useCommerce();
+  const {
+    count,
+    total,
+    subtotal,
+    discount,
+    openCart,
+    canOrder,
+    currency,
+    order,
+    openOrder,
+    openBooking,
+    slug,
+  } = useCommerce();
   const [savedBooking, setSavedBooking] = useState(readBookingVenue);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -63,15 +74,19 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
             <button
               className={s.cart}
               onClick={openCart}
-              aria-label={`${tr("Корзина")}: ${count}, ${money(total, currency)}`}
+              aria-label={`${tr("Корзина")}: ${count}, ${money(total, currency)}${discount > 0 ? " " + tr("со скидкой") : ""}`}
             >
               <ShoppingBag size={18} />
+              {discount > 0 && <s className={s.was}>{money(subtotal, currency)}</s>}
               <span>{money(total, currency)}</span>
-              <b>{count}</b>
+              <b key={count} className={s.bump}>
+                {count}
+              </b>
             </button>
           )}
           <LanguageSelect />
-          {(savedBooking || boot?.features.reservations_enabled || reservationOwner) && (
+          {/* Only when a reservation exists; booking a new table lives on the venue page. */}
+          {(savedBooking || (searchMode === "dishes" && reservationOwner)) && (
             <button
               className={s.account}
               onClick={() => {
@@ -83,6 +98,7 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
               title={tr("Моя бронь")}
             >
               <CalendarDays size={19} />
+              <span className={s.accountLabel}>{tr("Моя бронь")}</span>
             </button>
           )}
           {order && (

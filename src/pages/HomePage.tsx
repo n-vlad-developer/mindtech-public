@@ -1,19 +1,30 @@
 import { FeaturedVenues } from "../components/restaurants/FeaturedVenues";
 import featuredStyles from "../components/restaurants/FeaturedVenues.module.css";
 import { FoodImage } from "../components/commerce/DishCard";
-import { RotateCw, SearchX, WifiOff } from "lucide-react";
+import { ArrowRight, Check, RotateCw, SearchX, ShoppingBag, WifiOff } from "lucide-react";
 import { m, type Variants } from "motion/react";
-import { useDeferredValue, useMemo, useEffect, useState, useRef } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { RestaurantGrid } from "../components/restaurants/RestaurantGrid";
 import { CatalogSkeleton } from "../components/ui/CatalogSkeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { StatusMessage } from "../components/ui/StatusMessage";
 import statusStyles from "../components/ui/StatusMessage.module.css";
+import { useDishSearch } from "../hooks/useDishSearch";
+import { useNow } from "../hooks/useNow";
 import type { RestaurantsState } from "../hooks/useRestaurants";
 import { useI18n } from "../i18n/context";
-import { publicPath, request } from "../services/api";
-import type { Item } from "../types/public-api";
+import { readCart, readLastVenue } from "../services/cartStorage";
+import type { Restaurant } from "../types/restaurant";
+import {
+  filterRestaurants,
+  filtersFromSearch,
+  filtersToSearch,
+  hasFilters,
+  maxDiscount,
+  NO_FILTERS,
+  type CatalogFilters,
+} from "../utils/catalogFilters";
 import { searchRestaurants } from "../utils/searchRestaurants";
 import s from "./HomePage.module.css";
 import { useText } from "../i18n/runtime";
@@ -36,107 +47,115 @@ const intro: Variants = {
   }),
 };
 
+/** A pick section with fewer venues leaves most of its row empty, so they join the catalog. */
+const MIN_SECTION = 3;
+const PICKS = [
+  { level: 2, title: "Мы рекомендуем", badge: "Рекомендуем" },
+  { level: 1, title: "Топ заведений", badge: "Топ" },
+] as const;
+
+const FILTERS: { key: keyof CatalogFilters; label: string }[] = [
+  { key: "pickup", label: "Самовывоз" },
+  { key: "open", label: "Открыто сейчас" },
+  { key: "discount", label: "Со скидкой" },
+];
+
 export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePageProps) {
   const tr = useText();
   const money = useMoney();
+  const now = useNow();
   const { t, locale } = useI18n();
   const animate = ready ? "visible" : "hidden";
   const deferredQuery = useDeferredValue(query);
   const searching = deferredQuery.trim().length > 0;
 
+  const [filters, setFilters] = useState(() => filtersFromSearch(window.location.search));
+  // Keep the filters in the URL so a filtered catalog can be shared or reloaded.
+  useEffect(() => {
+    const search = filtersToSearch(window.location.search, filters);
+    if (search === window.location.search) return;
+    const url = window.location.pathname + search + window.location.hash;
+    window.history.replaceState(window.history.state, "", url);
+  }, [filters]);
+  const toggleFilter = (key: keyof CatalogFilters) =>
+    setFilters((current) => ({ ...current, [key]: !current[key] }));
+  const filtering = searching || hasFilters(filters);
+
   const all = state.status === "success" ? state.restaurants : null;
   const visible = useMemo(
-    () => (all ? searchRestaurants(all, deferredQuery) : null),
-    [all, deferredQuery],
+    () => (all ? filterRestaurants(searchRestaurants(all, deferredQuery), filters, now) : null),
+    [all, deferredQuery, filters, now],
   );
+  const { results, retry } = useDishSearch(all, deferredQuery, locale);
 
-  const [matches, setMatches] = useState<{
-    key: string;
-    hits: { slug: string; venue: string; dish: Item }[];
-    failed: boolean;
-  } | null>(null);
-  const [retry, setRetry] = useState(0);
-  const key = locale + ":" + deferredQuery.trim();
-  const searchCache = useRef(new Map<string, { slug: string; venue: string; dish: Item }[]>());
-  useEffect(() => {
-    if (!all || !deferredQuery.trim()) return;
-    const ac = new AbortController();
-    const timer = setTimeout(async () => {
-      const hits: { slug: string; venue: string; dish: Item }[] = [];
-      let failed = false;
-      for (const venue of all) {
-        if (ac.signal.aborted) return;
-        try {
-          const cacheKey = venue.slug + ":" + key;
-          const cached = searchCache.current.get(cacheKey);
-          if (cached) {
-            hits.push(...cached);
-            continue;
-          }
-          const venueHits: typeof hits = [];
-          let offset: number | null = 0;
-          const seen = new Set<number>();
-          while (offset !== null && !seen.has(offset)) {
-            seen.add(offset);
-            const params = new URLSearchParams({
-              lang: locale,
-              q: deferredQuery.trim(),
-              limit: "100",
-              offset: String(offset),
-            });
-            const page: { items: Item[]; next_offset: number | null } = await request(
-              publicPath(venue.slug, "items/") + "?" + params,
-              { signal: ac.signal },
-            );
-            venueHits.push(
-              ...page.items.map((dish) => ({ slug: venue.slug, venue: venue.name, dish })),
-            );
-            offset = page.next_offset;
-          }
-          hits.push(...venueHits);
-          if (searchCache.current.size >= 40) searchCache.current.clear();
-          searchCache.current.set(cacheKey, venueHits);
-        } catch {
-          failed = true;
-        }
-      }
-      if (!ac.signal.aborted) setMatches({ key, hits, failed });
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      ac.abort();
-    };
-  }, [key, all, deferredQuery, locale, retry]);
-  const results = searching && matches?.key === key ? matches : null;
+  // Without filters: carousel (level 3), pick sections with enough venues, then the catalog.
+  // Small pick sections are merged into the catalog with a badge on the card.
+  const layout = useMemo(() => {
+    if (!all) return null;
+    const sections: { level: number; title: string; venues: Restaurant[] }[] = [];
+    const highlighted: { venue: Restaurant; badge: string }[] = [];
+    for (const pick of PICKS) {
+      const venues = all.filter((v) => v.promotionLevel === pick.level);
+      if (venues.length >= MIN_SECTION) sections.push({ ...pick, venues });
+      else highlighted.push(...venues.map((venue) => ({ venue, badge: pick.badge })));
+    }
+    const catalog = [...highlighted.map((h) => h.venue), ...all.filter((v) => !v.promotionLevel)];
+    const badges = Object.fromEntries(highlighted.map((h) => [h.venue.id, h.badge]));
+    return { sections, catalog, badges };
+  }, [all]);
+
+  const discount = all ? maxDiscount(all) : 0;
+  const grid = filtering ? visible : (layout?.catalog ?? null);
   let summary: string | null = null;
-  if (all && all.length > 0 && visible) {
-    summary = searching
-      ? t.search.found(visible.length + (results?.hits.length || 0))
-      : t.count(all.length);
+  if (all && all.length > 0 && grid) {
+    summary = filtering
+      ? t.search.found(grid.length + (searching ? results?.hits.length || 0 : 0))
+      : t.count(grid.length);
   }
+  const nothingFound =
+    all &&
+    all.length > 0 &&
+    visible?.length === 0 &&
+    (!searching || (results && !results.failed && !results.hits.length));
 
   return (
     <main id="main" className={s.main} tabIndex={-1}>
       {/* The page title comes first in the outline; the carousel and picks sit above the catalog. */}
       <h1 className="visually-hidden">{t.meta.title}</h1>
       <section className={`container ${s.catalog}`} aria-labelledby="catalog-title">
-        {all && all.length > 0 && !searching && (
+        <ContinueCart venues={all} />
+        {all && all.length > 0 && (
+          <div className={s.offer}>
+            <p className={s.offerText}>
+              <strong>{tr("Закажите заранее и заберите без очереди")}</strong>
+              {discount > 0 && (
+                <span>{tr("Скидка до {n}% на самовывоз").replace("{n}", String(discount))}</span>
+              )}
+            </p>
+            <div className={s.filters} role="group" aria-label={tr("Фильтры заведений")}>
+              {FILTERS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filters[key]}
+                  onClick={() => toggleFilter(key)}
+                >
+                  {filters[key] && <Check size={14} strokeWidth={2.4} aria-hidden="true" />}
+                  {tr(label)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {layout && all && all.length > 0 && !filtering && (
           <>
             <FeaturedVenues venues={all.filter((v) => v.promotionLevel === 3)} />
-            {[
-              { level: 2, title: "Мы рекомендуем" },
-              { level: 1, title: "Топ заведений" },
-            ].map(({ level, title }) => {
-              const venues = all.filter((v) => v.promotionLevel === level);
-              return (
-                venues.length > 0 && (
-                  <section key={level} className={featuredStyles.topSection}>
-                    <h2>{tr(title)}</h2>
-                    <RestaurantGrid restaurants={venues} ready={ready} />
-                  </section>
-                )
-              );
-            })}
+            {layout.sections.map(({ level, title, venues }) => (
+              <section key={level} className={featuredStyles.topSection}>
+                <h2>{tr(title)}</h2>
+                <RestaurantGrid restaurants={venues} ready={ready} />
+              </section>
+            ))}
           </>
         )}
         <div className={s.head}>
@@ -172,13 +191,14 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
         {state.status === "loading" && <CatalogSkeleton />}
         {state.status === "error" && <ErrorState onRetry={onRetry} />}
         {all && all.length === 0 && <EmptyState />}
-        {visible && visible.length > 0 && (
+        {grid && grid.length > 0 && (
           <RestaurantGrid
-            restaurants={searching ? visible : visible.filter((v) => !v.promotionLevel)}
+            restaurants={grid}
             ready={ready}
+            badges={filtering ? undefined : layout?.badges}
           />
         )}
-        {results && results.hits.length > 0 && (
+        {searching && results && results.hits.length > 0 && (
           <section className={`${featuredStyles.topSection} ${s.dishSection}`}>
             <h2>{tr("Блюда")}</h2>
             <div className={s.dishResults}>
@@ -203,46 +223,65 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
             {tr("Загружаем меню…")}
           </p>
         )}
-        {results?.failed && (
+        {searching && results?.failed && (
           <StatusMessage
             tone="danger"
             role="alert"
             icon={<WifiOff size={22} strokeWidth={1.9} />}
             title={tr("Не удалось обновить данные. Попробуйте ещё раз.")}
             action={
-              <button
-                type="button"
-                className={statusStyles.button}
-                onClick={() => setRetry((n) => n + 1)}
-              >
+              <button type="button" className={statusStyles.button} onClick={retry}>
                 <RotateCw size={16} strokeWidth={2.2} aria-hidden="true" />
                 {tr("Повторить")}
               </button>
             }
           />
         )}
-        {all &&
-          all.length > 0 &&
-          visible?.length === 0 &&
-          results &&
-          !results.failed &&
-          !results.hits.length && (
-            <StatusMessage
-              icon={<SearchX size={22} strokeWidth={1.9} />}
-              title={t.search.emptyTitle}
-              text={t.search.emptyText(deferredQuery.trim())}
-              action={
-                <button
-                  type="button"
-                  className={`${statusStyles.button} ${statusStyles.buttonSecondary}`}
-                  onClick={() => onQueryChange("")}
-                >
-                  {t.search.reset}
-                </button>
-              }
-            />
-          )}
+        {nothingFound && (
+          <StatusMessage
+            icon={<SearchX size={22} strokeWidth={1.9} />}
+            title={searching ? t.search.emptyTitle : tr("Под фильтры ничего не подходит")}
+            text={searching ? t.search.emptyText(deferredQuery.trim()) : undefined}
+            action={
+              <button
+                type="button"
+                className={`${statusStyles.button} ${statusStyles.buttonSecondary}`}
+                onClick={() => {
+                  onQueryChange("");
+                  setFilters(NO_FILTERS);
+                }}
+              >
+                {searching ? t.search.reset : tr("Сбросить фильтры")}
+              </button>
+            }
+          />
+        )}
       </section>
     </main>
+  );
+}
+
+/** "Your cart at X — continue" for the last venue, read from storage without loading the venue. */
+function ContinueCart({ venues }: { venues: Restaurant[] | null }) {
+  const tr = useText();
+  const [saved] = useState(() => {
+    const slug = readLastVenue();
+    const count = slug ? readCart(slug).reduce((n, line) => n + line.qty, 0) : 0;
+    return { slug, count };
+  });
+  const venue = venues?.find((v) => v.slug === saved.slug);
+  if (!venue || saved.count === 0) return null;
+  return (
+    <a className={s.continueCart} href={venue.menuUrl}>
+      <ShoppingBag size={20} aria-hidden="true" />
+      <span>
+        {tr("Ваша корзина в «{venue}»").replace("{venue}", venue.name)}
+        <small>{tr("В корзине: {n}").replace("{n}", String(saved.count))}</small>
+      </span>
+      <b>
+        {tr("Продолжить")}
+        <ArrowRight size={16} aria-hidden="true" />
+      </b>
+    </a>
   );
 }
