@@ -1,0 +1,282 @@
+import { CalendarDays } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { appConfig } from "../../../config/app.config";
+import { useNow } from "../../../hooks/useNow";
+import { useText } from "../../../i18n/runtime";
+import { ApiError } from "../../../services/api";
+import { watchStatus } from "../../../services/live";
+import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
+import {
+  cancelReservation,
+  getAvailability,
+  getCurrentReservation,
+} from "../../../services/orders.service";
+import type { Availability, Bootstrap, Reservation } from "../../../types/public-api";
+import { arrivalRequest, reservationTerminal, validPhone } from "../../../utils/order";
+import { venueCover } from "../../../utils/venueCover";
+import { Consent, ContactFields } from "../CheckoutFields";
+import { Modal } from "../Modal";
+import { ArrivalPicker } from "./ArrivalPicker";
+import { arrivalDays, firstArrival } from "./arrival";
+import { GuestsField } from "./GuestsField";
+import { ReservationReceipt } from "./ReservationReceipt";
+import { TablePicker } from "./TablePicker";
+import s from "../Commerce.module.css";
+
+const FAILED = "Не удалось обновить данные. Попробуйте ещё раз.";
+
+export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => void }) {
+  const tr = useText();
+  const now = useNow();
+  const slug = boot.venue.slug;
+  const zone = boot.venue.timezone;
+  const schedule = boot.venue.opening_hours;
+  const cover = venueCover(boot.venue);
+
+  const [start, setStart] = useState(() => firstArrival(schedule, zone));
+  const [guests, setGuests] = useState(2);
+  const [availability, setAvailability] = useState<Availability | null>(null);
+  const [selection, setSelection] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [error, setError] = useState("");
+  const [restoring, setRestoring] = useState(() => Boolean(readOwner(slug, "reservations")));
+  const [reservation, setReservation] = useState<Reservation | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [confirm, setConfirm] = useState(false);
+  /** After a finished reservation the next one gets a new owner key. */
+  const freshOwner = useRef(false);
+  const availabilityAbort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const key = readOwner(slug, "reservations");
+    if (!key) return;
+    return watchStatus(
+      (signal) => getCurrentReservation(slug, key, signal),
+      (data) => {
+        setRestoring(false);
+        if (!("missing" in data)) setReservation(data);
+      },
+      () => {
+        setRestoring(false);
+        setError("Обновление недоступно. Показано последнее состояние.");
+      },
+      (d) => "missing" in d || reservationTerminal(d.status),
+    );
+  }, [slug, attempt]);
+  useEffect(() => () => availabilityAbort.current?.abort(), []);
+
+  /** Any change of time or guests makes the found tables stale. */
+  function invalidate() {
+    setAvailability(null);
+    setSelection("");
+  }
+
+  async function find() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    invalidate();
+    const ac = new AbortController();
+    availabilityAbort.current = ac;
+    try {
+      setAvailability(await getAvailability(slug, arrivalRequest(start, zone), ac.signal));
+    } catch (e) {
+      if (!ac.signal.aborted)
+        setError(e instanceof Error && e.message === "future" ? "Выберите будущее время" : FAILED);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (lock.current || !selection || !agreed) return;
+    const data = new FormData(e.currentTarget);
+    if (!validPhone(String(data.get("phone")))) {
+      setError("Проверьте номер телефона");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const [kind, hall, table] = selection.split(":");
+      const owner = ensureOwner(slug, "reservations", freshOwner.current);
+      freshOwner.current = false;
+      const result = await createOperation<Reservation>(slug, "reservations", owner, {
+        ...arrivalRequest(start, zone),
+        kind,
+        hall_id: Number(hall),
+        ...(kind === "table" ? { table_id: Number(table) } : {}),
+        guests,
+        name: String(data.get("name")).trim(),
+        phone: String(data.get("phone")).trim(),
+        comment: String(data.get("comment") || ""),
+      });
+      setReservation(result);
+      try {
+        localStorage.setItem("q1:booking-venue:" + appConfig.apiBaseUrl, slug);
+      } catch {
+        /* Status remains accessible from the venue. */
+      }
+      setAttempt((n) => n + 1);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        invalidate();
+        setError("Место уже занято. Выберите другое.");
+      } else
+        setError(
+          e instanceof Error && e.message === "storage"
+            ? "Сохранение в браузере недоступно. Разрешите его для оформления."
+            : FAILED,
+        );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    if (!confirm) {
+      setConfirm(true);
+      return;
+    }
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      setReservation(await cancelReservation(slug, readOwner(slug, "reservations")));
+    } catch {
+      setError(FAILED);
+    } finally {
+      setAttempt((n) => n + 1);
+      lock.current = false;
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+
+  function bookAgain() {
+    freshOwner.current = true;
+    setStart(firstArrival(schedule, zone));
+    setReservation(null);
+    setAgreed(false);
+    invalidate();
+  }
+
+  const { slots } = arrivalDays(schedule, zone, now);
+  const canSearch = slots ? (slots[start.slice(0, 10)] ?? []).includes(start) : true;
+
+  return (
+    <Modal
+      title={tr(reservation ? "Моя бронь" : "Забронировать стол")}
+      onClose={() => {
+        if (!busy) close();
+      }}
+    >
+      <div className={s.cartContent}>
+        {error && (
+          <p className={s.notice} role="alert">
+            {tr(error)}
+          </p>
+        )}
+        {restoring ? (
+          <p className={s.notice} role="status">
+            {tr("Загружаем бронирование…")}
+          </p>
+        ) : reservation ? (
+          <ReservationReceipt
+            reservation={reservation}
+            boot={boot}
+            now={now}
+            busy={busy}
+            confirming={confirm}
+            onCancel={cancel}
+            onKeep={() => setConfirm(false)}
+            onNew={bookAgain}
+          />
+        ) : (
+          <>
+            <div
+              className={s.bookingHero}
+              style={
+                cover
+                  ? {
+                      backgroundImage:
+                        "linear-gradient(90deg,#101509f2,#10150980),url(" +
+                        JSON.stringify(cover) +
+                        ")",
+                    }
+                  : undefined
+              }
+            >
+              <CalendarDays size={26} />
+              <div>
+                <h3>{boot.venue.name}</h3>
+                <p>{boot.venue.address}</p>
+              </div>
+            </div>
+            <div className={s.form}>
+              <fieldset disabled={busy}>
+                <ArrivalPicker
+                  schedule={schedule}
+                  zone={zone}
+                  now={now}
+                  value={start}
+                  onChange={(value) => {
+                    setStart(value);
+                    invalidate();
+                  }}
+                />
+                <GuestsField
+                  value={guests}
+                  onChange={(value) => {
+                    setGuests(value);
+                    invalidate();
+                  }}
+                />
+                <button className={s.primary} type="button" onClick={find} disabled={!canSearch}>
+                  {tr(busy ? "Ищем свободные столы…" : "Найти свободный стол")}
+                </button>
+              </fieldset>
+            </div>
+            {availability && (
+              <TablePicker
+                availability={availability}
+                guests={guests}
+                selection={selection}
+                busy={busy}
+                onSelect={setSelection}
+              />
+            )}
+            {selection && (
+              <form className={`${s.form} ${s.bookingContact}`} onSubmit={submit}>
+                <div className={s.contactHeading}>
+                  <h3>{tr("Детали бронирования")}</h3>
+                  <p>{tr("Оставьте контакты для связи с заведением")}</p>
+                </div>
+                <fieldset disabled={busy}>
+                  <div className={s.contactGrid}>
+                    <ContactFields />
+                  </div>
+                  <label>
+                    {tr("Пожелания к визиту")}
+                    <textarea name="comment" maxLength={500} />
+                  </label>
+                  <Consent checked={agreed} onChange={setAgreed} />
+                  <button className={s.primary} type="submit" disabled={!agreed || busy}>
+                    {tr(busy ? "Отправляем…" : "Подтвердить бронь")}
+                  </button>
+                </fieldset>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}

@@ -3,7 +3,7 @@ import { Check, Clock, ShoppingBag, MapPin, ArrowUpRight, CreditCard } from "luc
 import { useI18n } from "../../i18n/context";
 import { useText } from "../../i18n/runtime";
 import { useMoney } from "../../i18n/commerce";
-import { post, publicPath } from "../../services/api";
+import { cancelPickup } from "../../services/orders.service";
 import { readOwner } from "../../services/operations";
 import { safeLink } from "../../utils/order";
 import type { PickupOrder } from "../../types/public-api";
@@ -46,12 +46,7 @@ export function OrderPanel({
     setBusy(true);
     setFailure(false);
     try {
-      update(
-        await post<PickupOrder>(publicPath(slug, "pickup/cancel/"), {
-          owner_key: readOwner(slug, "pickup"),
-          order_id: order.order.id,
-        }),
-      );
+      update(await cancelPickup(slug, readOwner(slug, "pickup"), order.order.id));
       setConfirm(false);
     } catch {
       setFailure(true);
