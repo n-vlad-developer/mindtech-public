@@ -4,6 +4,10 @@ dist
 .env
 .env.*
 !.env.example
+# Public, non-secret API origins per mode:
+!.env.development
+!.env.production
+!.env.staging
 .DS_Store
 *.log
 lint-result.json

@@ -1,9 +1,12 @@
 /** Public frontend settings. */
 export const appConfig = {
-  /** Vite dev server uses the test backend; production builds use the live backend. */
-  apiBaseUrl: import.meta.env.DEV
-    ? import.meta.env.VITE_API_ORIGIN || "https://test.mindtech.kz"
-    : "https://api.mindtech.kz",
+  /**
+   * Restaurant backend origin from VITE_API_ORIGIN (.env.development, .env.production,
+   * .env.staging). Without it: dev uses the test backend, builds use the live backend.
+   */
+  apiBaseUrl:
+    import.meta.env.VITE_API_ORIGIN ||
+    (import.meta.env.DEV ? "https://test.mindtech.kz" : "https://api.mindtech.kz"),
   /** Splash is shown once per browser session (back navigation from Q1 skips it). */
   splashSessionKey: "q1-pickup:splash-shown",
   /**

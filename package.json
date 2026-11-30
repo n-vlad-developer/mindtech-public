@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:staging": "tsc -b && vite build --mode staging"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
