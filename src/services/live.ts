@@ -7,6 +7,8 @@ export function watchStatus<T>(
   terminal?: (data: T) => boolean,
   interval = 60000,
   onChanged?: () => void,
+  /** Polling period while the WebSocket is not connected. */
+  fallback = Math.max(15000, interval / 2),
 ) {
   let stopped = false,
     running = false,
@@ -78,7 +80,7 @@ export function watchStatus<T>(
           retry = Math.min(30000, retry * 2);
         };
       }
-      delay = socket?.readyState === WebSocket.OPEN ? interval : Math.max(15000, interval / 2);
+      delay = socket?.readyState === WebSocket.OPEN ? interval : fallback;
     } catch (e) {
       if (!stopped) {
         onError(e);

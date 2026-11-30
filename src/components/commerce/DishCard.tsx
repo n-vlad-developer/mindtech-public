@@ -15,7 +15,13 @@ export function FoodImage({ dish }: { dish: Item }) {
       <UtensilsCrossed size={32} />
     </div>
   ) : (
-    <img src={src} alt={content(dish.name)} loading="lazy" onError={() => setFailed(src)} />
+    <img
+      src={src}
+      alt={content(dish.name)}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(src)}
+    />
   );
 }
 export function Quantity({ id, name }: { id: string; name: string }) {

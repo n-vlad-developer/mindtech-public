@@ -21,6 +21,10 @@ export function useRestaurants() {
               : { status: "error", error: new Error("Catalog unavailable") },
           ),
         undefined,
+        // With a live WebSocket the catalog is re-read on its "changed" events; the long
+        // period is only a safety net. Without it, poll every minute as before.
+        10 * 60000,
+        undefined,
         60000,
       ),
     [attempt],
