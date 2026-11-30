@@ -46,6 +46,7 @@ npm run build         # production-сборка в dist/ (боевой API)
 npm run preview       # просмотр сборки, http://localhost:4173 (боевой API)
 npm run typecheck
 npm run lint
+npm run lint:css      # stylelint: повторные селекторы и свойства
 npm run format:check
 npm test              # юнит-тесты (node --test)
 ```

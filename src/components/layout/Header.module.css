@@ -70,6 +70,10 @@
 .account {
   background: #ffffff06;
   border: 1px solid var(--q1-line-strong);
+  border-radius: 999px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 9px;
 }
 .account:hover {
   border-color: var(--q1-accent-line);
@@ -90,17 +94,6 @@
 
 /* Phones: compact Q1 mark on the left, actions on the right, search below. */
 @media (max-width: 767px) {
-  .inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand actions" "search search";
-    column-gap: 8px;
-    padding: 10px 0;
-    row-gap: 12px;
-    min-height: var(--header-h);
-  }
-  .actions {
-    margin-right: 0;
-  }
   .cart {
     display: none;
   }
@@ -109,21 +102,12 @@
 /* Phones in landscape: one compact row to keep the catalog on screen. */
 @media (orientation: landscape) and (max-height: 500px) {
   .inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "search actions";
     padding: 0;
     min-height: var(--header-h);
   }
   .brand {
     display: none;
   }
-}
-
-.account {
-  border-radius: 999px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 9px;
 }
 
 @media (max-width: 767px) {
@@ -135,6 +119,7 @@
     min-height: 0;
   }
   .actions {
+    margin-right: 0;
     width: 100%;
     gap: 8px;
   }

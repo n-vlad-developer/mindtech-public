@@ -54,7 +54,7 @@
     linear-gradient(0deg, rgba(5, 8, 4, 0.4), transparent 55%);
 }
 .fallbackIcon {
-  color: #cae213;
+  color: var(--q1-accent);
   opacity: 0.35;
 }
 .copy {
@@ -80,7 +80,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: #cae213;
+  background: var(--q1-accent);
   color: #131707;
   border-radius: 100px;
   padding: 8px 14px;
@@ -190,7 +190,7 @@
   right: 15%;
   width: 76px;
   height: 76px;
-  color: #cae213;
+  color: var(--q1-accent);
   opacity: 0.24;
 }
 @media (max-width: 600px) {

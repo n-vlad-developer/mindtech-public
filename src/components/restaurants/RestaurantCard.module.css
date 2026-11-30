@@ -1,5 +1,4 @@
 .card {
-  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -14,6 +13,7 @@
     border-color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
+  position: relative;
 }
 
 a.card {
@@ -313,18 +313,8 @@ a.card:active .go {
   background: #282b25;
   color: #b9bdb2;
 }
-.hours {
-  display: block;
-  font-size: 12px;
-  color: #cae213;
-  margin: 0 0 12px;
-}
 .hours[data-closed="true"] {
   color: #a6aaa0;
-}
-
-.card {
-  position: relative;
 }
 .hours {
   position: absolute;
@@ -349,7 +339,7 @@ a.card:active .go {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #cae213;
+  background: var(--q1-accent);
   flex: none;
 }
 .hours[data-closed="true"]::before {

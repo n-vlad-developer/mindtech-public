@@ -63,27 +63,23 @@
   margin-top: 16px;
 }
 .dishResults a {
-  padding: 18px;
   border-radius: 18px;
   border: 1px solid var(--q1-line);
   display: grid;
   gap: 6px;
   background: #121410;
+  padding: 0 0 16px;
+  overflow: hidden;
+  align-content: start;
 }
 .dishResults a:hover {
-  border-color: #cae213;
+  border-color: var(--q1-accent);
 }
 .dishResults small {
   color: var(--q1-text-muted);
 }
 .dishResults b {
-  color: #cae213;
-}
-
-.dishResults a {
-  padding: 0 0 16px;
-  overflow: hidden;
-  align-content: start;
+  color: var(--q1-accent);
 }
 .dishResults a > strong,
 .dishResults a > small,
@@ -127,12 +123,8 @@
 
 .resultPhoto img {
   display: block;
-  object-fit: contain;
   object-position: center;
   background: #151812;
-}
-
-.resultPhoto img {
   object-fit: cover;
 }
 
