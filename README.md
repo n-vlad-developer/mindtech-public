@@ -41,6 +41,7 @@
 ```bash
 npm install
 npm run dev           # http://localhost:5173, тестовый API через прокси Vite
+npm run dev:lan       # то же, но доступно в локальной сети: http://<IP компьютера>:5180
 npm run build         # production-сборка в dist/ (боевой API)
 npm run preview       # просмотр сборки, http://localhost:4173 (боевой API)
 npm run typecheck

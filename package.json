@@ -14,7 +14,8 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "prepare": "husky",
     "build:staging": "tsc -b && vite build --mode staging",
-    "lint:css": "stylelint \"src/**/*.css\""
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "dev:lan": "vite --host --port 5180 --strictPort"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
