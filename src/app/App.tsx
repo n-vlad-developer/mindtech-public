@@ -1,8 +1,7 @@
 import { writeLastVenue } from "../services/cartStorage";
-import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { LazyMotion, MotionConfig } from "motion/react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CommerceProvider } from "../components/commerce/CommerceProvider";
-import { MenuPage } from "../pages/MenuPage";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { Q1Loader } from "../components/ui/Q1Loader";
@@ -12,7 +11,13 @@ import { useI18n } from "../i18n/context";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { HomePage } from "../pages/HomePage";
 import { interceptLinks, useRoute } from "./navigation";
+import { whenIdle } from "../components/commerce/lazyPanels";
 import s from "./App.module.css";
+
+/** Motion features (variants, gestures, in-view) arrive in a separate chunk after first paint. */
+const loadMotionFeatures = () => import("./motionFeatures").then((m) => m.default);
+const loadMenuPage = () => import("../pages/MenuPage");
+const MenuPage = lazy(() => loadMenuPage().then((m) => ({ default: m.MenuPage })));
 
 const queryFrom = (search: string) => new URLSearchParams(search).get("q")?.slice(0, 200) || "";
 
@@ -23,6 +28,8 @@ function Shell() {
   // The catalog stays loaded while moving between pages.
   const { state, retry } = useRestaurants();
   const splash = useSplash(state.status === "loading");
+  // The venue page is a separate chunk; fetch it once the catalog is idle.
+  useEffect(() => whenIdle(() => void loadMenuPage().catch(() => undefined)), []);
   const [query, setQuery] = useState(() => queryFrom(route.search));
 
   // A new page (another venue or the catalog, or a ?q= link) starts with its own search
@@ -49,7 +56,9 @@ function Shell() {
           searchMode={slug ? "dishes" : "venues"}
         />
         {slug ? (
-          <MenuPage query={query} />
+          <Suspense fallback={<main id="main" className="container" aria-busy="true" />}>
+            <MenuPage query={query} />
+          </Suspense>
         ) : (
           <HomePage
             state={state}
@@ -79,7 +88,7 @@ export function App() {
   }, []);
   return (
     <LanguageProvider>
-      <LazyMotion features={domAnimation} strict>
+      <LazyMotion features={loadMotionFeatures} strict>
         <MotionConfig reducedMotion="user">
           <CommerceProvider key={slug} slug={slug}>
             <Shell />

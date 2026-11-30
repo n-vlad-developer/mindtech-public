@@ -1,7 +1,7 @@
 import { venueCover } from "../utils/venueCover";
 import { useOpeningStatus } from "../hooks/useOpeningStatus";
-import { ReviewPanel } from "../components/commerce/ReviewPanel";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { LazyReviewPanel, preloadVenueDialogs, whenIdle } from "../components/commerce/lazyPanels";
 import {
   ArrowLeft,
   ShoppingBag,
@@ -58,6 +58,8 @@ export function MenuPage({ query }: { query: string }) {
     error: boolean;
   } | null>(null);
   const searching = Boolean(query.trim());
+  // Dialogs are separate chunks; fetch them while the guest is reading the menu.
+  useEffect(() => whenIdle(preloadVenueDialogs), []);
   useEffect(() => {
     if (!query.trim()) return;
     const ac = new AbortController();
@@ -158,7 +160,9 @@ export function MenuPage({ query }: { query: string }) {
         </div>
       </section>
       {reviewOpen && (
-        <ReviewPanel slug={slug} venue={boot.venue.name} close={() => setReviewOpen(false)} />
+        <Suspense fallback={null}>
+          <LazyReviewPanel slug={slug} venue={boot.venue.name} close={() => setReviewOpen(false)} />
+        </Suspense>
       )}
       <div className={s.venueActions}>
         <button className={s.secondary} onClick={() => setReviewOpen(true)}>

@@ -1,19 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { closePanel, openPanel, switchPanel, useRoute } from "../../app/navigation";
 import { useI18n } from "../../i18n/context";
 import { useContent, useT } from "../../i18n/strings";
 import type { Item, Modifier } from "../../types/public-api";
 import { totals } from "../../utils/order";
-import { BookingPanel } from "./booking/BookingPanel";
 import { AddedToast, MobileCartButton } from "./cart/CartFeedback";
-import { CartPanel } from "./cart/CartPanel";
 import { CommerceContext } from "./commerce-context";
 import { useCart } from "./hooks/useCart";
 import { useCheckout } from "./hooks/useCheckout";
 import { useCurrentOrder } from "./hooks/useCurrentOrder";
 import { useVenueMenu } from "./hooks/useVenueMenu";
-import { ItemPanel } from "./ItemPanel";
-import { OrderPanel } from "./OrderPanel";
+import { LazyBookingPanel, LazyCartPanel, LazyItemPanel, LazyOrderPanel } from "./lazyPanels";
 
 /**
  * Everything a venue page needs: menu data, cart, checkout, the current order and the
@@ -118,29 +115,31 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
         <MobileCartButton count={cart.count} {...amounts} currency={currency} onClick={openCart} />
       )}
       <AddedToast toast={toast} />
-      {dish && <ItemPanel item={dish} close={() => setDish(null)} />}
-      {panel === "booking" && boot && <BookingPanel boot={boot} close={close} />}
-      {panel === "order" && (
-        <OrderPanel
-          order={current.order}
-          error={current.error}
-          refresh={current.refresh}
-          update={current.setOrder}
-          close={close}
-        />
-      )}
-      {panel === "cart" && (
-        <CartPanel
-          boot={boot}
-          lines={cart.lines}
-          amounts={amounts}
-          currency={currency}
-          canOrder={canOrder}
-          checkout={checkout}
-          onClear={cart.clear}
-          close={close}
-        />
-      )}
+      <Suspense fallback={null}>
+        {dish && <LazyItemPanel item={dish} close={() => setDish(null)} />}
+        {panel === "booking" && boot && <LazyBookingPanel boot={boot} close={close} />}
+        {panel === "order" && (
+          <LazyOrderPanel
+            order={current.order}
+            error={current.error}
+            refresh={current.refresh}
+            update={current.setOrder}
+            close={close}
+          />
+        )}
+        {panel === "cart" && (
+          <LazyCartPanel
+            boot={boot}
+            lines={cart.lines}
+            amounts={amounts}
+            currency={currency}
+            canOrder={canOrder}
+            checkout={checkout}
+            onClear={cart.clear}
+            close={close}
+          />
+        )}
+      </Suspense>
     </CommerceContext.Provider>
   );
 }
