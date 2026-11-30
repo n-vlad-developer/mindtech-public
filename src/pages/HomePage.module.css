@@ -135,3 +135,14 @@
 .resultPhoto img {
   object-fit: cover;
 }
+
+/* Dish matches below the venue results while searching. */
+.dishSection {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.searchStatus {
+  margin-top: 20px;
+  color: var(--q1-text-muted);
+  font-size: var(--fs-base);
+}

@@ -11,6 +11,7 @@ const { cuisineLabel } = await server.ssrLoadModule("/src/utils/cuisine.ts");
 const { translateBackendText } = await server.ssrLoadModule("/src/i18n/backend-dictionary.ts");
 const { venueCover } = await server.ssrLoadModule("/src/utils/venueCover.ts");
 const phone = await server.ssrLoadModule("/src/utils/phone.ts");
+const { searchRestaurants } = await server.ssrLoadModule("/src/utils/searchRestaurants.ts");
 const memory = new Map();
 globalThis.localStorage = {
   getItem: (k) => memory.get(k) ?? null,
@@ -129,6 +130,26 @@ test("cuisine labels translate and do not repeat the suffix", () => {
   assert.equal(cuisineLabel("Европейская", "en"), "European cuisine");
   assert.equal(cuisineLabel("Европейская", "kk"), "Еуропалық асханасы");
   assert.equal(cuisineLabel("Европейская", "zh"), "欧洲菜系");
+});
+
+test("unknown cuisine values are shown as entered, without a cuisine suffix", () => {
+  assert.equal(cuisineLabel("Ильинская", "ru"), "Ильинская");
+  assert.equal(cuisineLabel("Lounge-ресторан", "en"), "Lounge-ресторан");
+  assert.equal(cuisineLabel("", "ru"), "");
+});
+
+test("venue search matches every language variant of the city", () => {
+  const venue = {
+    id: "1",
+    slug: "a",
+    name: "Alpha",
+    city: { ru: "Караганда", en: "Karaganda" },
+    menuUrl: "/a/",
+    pickupAvailable: false,
+  };
+  assert.equal(searchRestaurants([venue], "karaganda").length, 1);
+  assert.equal(searchRestaurants([venue], "караганда alpha").length, 1);
+  assert.equal(searchRestaurants([venue], "object").length, 0);
 });
 
 test("local menu dictionary normalizes source and supports four locales", () => {

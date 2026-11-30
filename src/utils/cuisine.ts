@@ -11,10 +11,17 @@ const names: Record<string, [string, string, string, string]> = {
   русская: ["Орыс", "Русская", "Russian", "俄罗斯"],
   турецкая: ["Түрік", "Турецкая", "Turkish", "土耳其"],
 };
+/**
+ * Known cuisine types are translated and get a localized "cuisine" suffix.
+ * Unknown values (venue types, free text from the admin) are shown as entered:
+ * appending "кухня" to them produces nonsense like "Ильинская кухня".
+ */
 export function cuisineLabel(value: LocalizedText | undefined, locale: Locale) {
   const raw = localize(value, locale)?.trim();
   if (!raw) return "";
   const base = raw.replace(/\s*(кухня|cuisine|асханасы|菜系)\s*$/i, "").trim();
-  const translated = names[base.toLowerCase()]?.[{ kk: 0, ru: 1, en: 2, zh: 3 }[locale]] || base;
+  const known = names[base.toLowerCase()];
+  if (!known) return raw;
+  const translated = known[{ kk: 0, ru: 1, en: 2, zh: 3 }[locale]];
   return translated + { kk: " асханасы", ru: " кухня", en: " cuisine", zh: "菜系" }[locale];
 }

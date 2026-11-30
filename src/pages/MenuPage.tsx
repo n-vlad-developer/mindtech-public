@@ -11,6 +11,7 @@ import {
   MapPin,
   Clock,
   Star,
+  UtensilsCrossed,
 } from "lucide-react";
 import { useCommerce } from "../components/commerce/commerce-context";
 import { DishCard } from "../components/commerce/DishCard";
@@ -88,6 +89,8 @@ export function MenuPage({ query }: { query: string }) {
       : []
     : items.filter((d) => category === null || d.category_id === category);
   const pending = searching ? search?.query !== query || search?.locale !== locale : loading;
+  // The venue has no dishes at all, as opposed to a search or category with no matches.
+  const emptyMenu = !searching && !loading && !error && items.length === 0;
   if (!boot)
     return (
       <main className={`container ${s.menuPage}`} id="main">
@@ -198,7 +201,9 @@ export function MenuPage({ query }: { query: string }) {
           <span className={s.eyebrow}>{tr("ВЫБИРАЙТЕ ВКУСНОЕ")}</span>
           <h2>{tr("Меню")}</h2>
         </div>
-        <span className={s.muted}>{pending ? "" : t.search.found(visible.length)}</span>
+        <span className={s.muted}>
+          {pending || emptyMenu ? "" : t.search.found(visible.length)}
+        </span>
       </div>
       {boot.menus.length > 1 && (
         <nav className={s.menuTabs} aria-label={tr("Выберите меню")}>
@@ -209,7 +214,7 @@ export function MenuPage({ query }: { query: string }) {
           ))}
         </nav>
       )}
-      {!searching && (
+      {!searching && !emptyMenu && (
         <nav className={s.categories} aria-label={tr("Категории меню")}>
           <button
             aria-pressed={category === null}
@@ -255,12 +260,25 @@ export function MenuPage({ query }: { query: string }) {
           ))}
         </div>
       )}
-      {!pending && !visible.length && (
+      {emptyMenu ? (
         <div className={s.empty}>
-          <SearchX />
-          <h3>{tr("Блюда не найдены")}</h3>
-          <p>{tr("Попробуйте другой запрос или категорию.")}</p>
+          <UtensilsCrossed />
+          <h3>{tr("Заведение пока не добавило меню")}</h3>
+          <p>{tr("Загляните позже или выберите другое заведение.")}</p>
+          <a className={s.secondary} href="/">
+            <ArrowLeft size={16} />
+            {tr("Все заведения")}
+          </a>
         </div>
+      ) : (
+        !pending &&
+        !visible.length && (
+          <div className={s.empty}>
+            <SearchX />
+            <h3>{tr("Блюда не найдены")}</h3>
+            <p>{tr("Попробуйте другой запрос или категорию.")}</p>
+          </div>
+        )
       )}
     </main>
   );

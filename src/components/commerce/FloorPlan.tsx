@@ -9,8 +9,11 @@ export function FloorPlan({ url, hall }: { url: string; hall: string }) {
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const src = mediaUrl(url);
   if (!src) return null;
+  // A changed URL makes the browser really request the image again after a failure.
+  const imageSrc = attempt ? `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}` : src;
   return (
     <div className={s.floorPlan}>
       <div className={s.floorPlanHead}>
@@ -39,6 +42,7 @@ export function FloorPlan({ url, hall }: { url: string; hall: string }) {
             onClick={() => {
               setFailed(false);
               setLoaded(false);
+              setAttempt((n) => n + 1);
             }}
           >
             {tr("Повторить")}
@@ -57,7 +61,7 @@ export function FloorPlan({ url, hall }: { url: string; hall: string }) {
             </span>
           )}
           <img
-            src={src}
+            src={imageSrc}
             alt={tr("План зала") + " · " + hall}
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}

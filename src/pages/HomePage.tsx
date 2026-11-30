@@ -1,7 +1,7 @@
 import { FeaturedVenues } from "../components/restaurants/FeaturedVenues";
 import featuredStyles from "../components/restaurants/FeaturedVenues.module.css";
 import { FoodImage } from "../components/commerce/DishCard";
-import { SearchX } from "lucide-react";
+import { RotateCw, SearchX, WifiOff } from "lucide-react";
 import { m, type Variants } from "motion/react";
 import { useDeferredValue, useMemo, useEffect, useState, useRef } from "react";
 import { RestaurantGrid } from "../components/restaurants/RestaurantGrid";
@@ -17,6 +17,7 @@ import type { Item } from "../types/public-api";
 import { searchRestaurants } from "../utils/searchRestaurants";
 import s from "./HomePage.module.css";
 import { useText } from "../i18n/runtime";
+import { useMoney } from "../i18n/commerce";
 
 interface HomePageProps {
   state: RestaurantsState;
@@ -37,6 +38,7 @@ const intro: Variants = {
 
 export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePageProps) {
   const tr = useText();
+  const money = useMoney();
   const { t, locale } = useI18n();
   const animate = ready ? "visible" : "hidden";
   const deferredQuery = useDeferredValue(query);
@@ -115,6 +117,8 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
 
   return (
     <main id="main" className={s.main} tabIndex={-1}>
+      {/* The page title comes first in the outline; the carousel and picks sit above the catalog. */}
+      <h1 className="visually-hidden">{t.meta.title}</h1>
       <section className={`container ${s.catalog}`} aria-labelledby="catalog-title">
         {all && all.length > 0 && !searching && (
           <>
@@ -137,7 +141,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
         )}
         <div className={s.head}>
           <div className={s.headCopy}>
-            <m.h1
+            <m.h2
               id="catalog-title"
               className={s.title}
               variants={intro}
@@ -146,7 +150,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
               animate={animate}
             >
               {tr("Каталог заведений")}
-            </m.h1>
+            </m.h2>
             <m.p className={s.text} variants={intro} custom={1} initial="hidden" animate={animate}>
               {tr("Выберите место для вкусного дня")}
             </m.p>
@@ -175,7 +179,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
           />
         )}
         {results && results.hits.length > 0 && (
-          <section>
+          <section className={`${featuredStyles.topSection} ${s.dishSection}`}>
             <h2>{tr("Блюда")}</h2>
             <div className={s.dishResults}>
               {results.hits.map(({ slug, venue, dish }) => (
@@ -188,22 +192,34 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
                   </div>
                   <strong>{tr(dish.name)}</strong>
                   <small>{venue}</small>
-                  <b>
-                    {new Intl.NumberFormat(locale, {
-                      style: "currency",
-                      currency: dish.currency,
-                    }).format(Number(dish.price))}
-                  </b>
+                  <b>{money(Number(dish.price), dish.currency)}</b>
                 </a>
               ))}
             </div>
           </section>
         )}
-        {searching && !results && all && <p role="status">{tr("Загружаем меню…")}</p>}
+        {searching && !results && all && (
+          <p role="status" className={s.searchStatus}>
+            {tr("Загружаем меню…")}
+          </p>
+        )}
         {results?.failed && (
-          <button onClick={() => setRetry((n) => n + 1)}>
-            {tr("Не удалось обновить данные. Попробуйте ещё раз.")} · {tr("Повторить")}
-          </button>
+          <StatusMessage
+            tone="danger"
+            role="alert"
+            icon={<WifiOff size={22} strokeWidth={1.9} />}
+            title={tr("Не удалось обновить данные. Попробуйте ещё раз.")}
+            action={
+              <button
+                type="button"
+                className={statusStyles.button}
+                onClick={() => setRetry((n) => n + 1)}
+              >
+                <RotateCw size={16} strokeWidth={2.2} aria-hidden="true" />
+                {tr("Повторить")}
+              </button>
+            }
+          />
         )}
         {all &&
           all.length > 0 &&

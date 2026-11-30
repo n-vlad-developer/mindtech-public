@@ -4,6 +4,7 @@ import { useText } from "../../i18n/runtime";
 import { useMoney } from "../../i18n/commerce";
 import { m } from "motion/react";
 import { ShoppingBag, UserRound, CalendarDays } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useCommerce } from "../commerce/commerce-context";
 
 import { useI18n } from "../../i18n/context";
@@ -15,8 +16,17 @@ interface HeaderProps {
   ready: boolean;
   query: string;
   onQueryChange: (value: string) => void;
+  searchMode: "venues" | "dishes";
 }
-export function Header({ ready, query, onQueryChange }: HeaderProps) {
+const bookingVenueKey = "q1:booking-venue:" + appConfig.apiBaseUrl;
+function readBookingVenue(): string {
+  try {
+    return localStorage.getItem(bookingVenueKey) || "";
+  } catch {
+    return ""; // Optional for browsing.
+  }
+}
+export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps) {
   const tr = useText();
   const money = useMoney();
   const { t } = useI18n();
@@ -34,12 +44,15 @@ export function Header({ ready, query, onQueryChange }: HeaderProps) {
     boot,
     slug,
   } = useCommerce();
-  let savedBooking = "";
-  try {
-    savedBooking = localStorage.getItem("q1:booking-venue:" + appConfig.apiBaseUrl) || "";
-  } catch {
-    /* Optional for browsing. */
-  }
+  const [savedBooking, setSavedBooking] = useState(readBookingVenue);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key === bookingVenueKey) setSavedBooking(readBookingVenue());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  const reservationOwner = useMemo(() => readOwner(slug, "reservations"), [slug]);
   return (
     <m.header
       className={s.header}
@@ -51,7 +64,12 @@ export function Header({ ready, query, onQueryChange }: HeaderProps) {
         <a className={s.brand} href="/" aria-label={t.homeLabel}>
           <BrandLogo />
         </a>
-        <SearchField className={s.search} value={query} onChange={onQueryChange} />
+        <SearchField
+          className={s.search}
+          value={query}
+          onChange={onQueryChange}
+          mode={searchMode}
+        />
         <div className={s.actions}>
           {count > 0 && canOrder && (
             <button
@@ -65,9 +83,7 @@ export function Header({ ready, query, onQueryChange }: HeaderProps) {
             </button>
           )}
           <LanguageSelect />
-          {(savedBooking ||
-            boot?.features.reservations_enabled ||
-            readOwner(slug, "reservations")) && (
+          {(savedBooking || boot?.features.reservations_enabled || reservationOwner) && (
             <button
               className={s.account}
               onClick={() => {

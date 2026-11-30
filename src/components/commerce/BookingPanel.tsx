@@ -117,7 +117,7 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
     if (lock.current || !selection || !agreed) return;
     const data = new FormData(e.currentTarget);
     if (!validPhone(String(data.get("phone")))) {
-      setError("Проверьте поля и выбранные добавки.");
+      setError("Проверьте номер телефона");
       return;
     }
     lock.current = true;

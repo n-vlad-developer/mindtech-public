@@ -37,6 +37,21 @@ const words: Record<string, [string, string, string]> = {
     "Too many requests. Please wait before retrying.",
     "请求过多，请稍后重试。",
   ],
+  "Проверьте номер телефона": [
+    "Телефон нөмірін тексеріңіз",
+    "Check the phone number",
+    "请检查电话号码",
+  ],
+  "Заведение пока не добавило меню": [
+    "Мекеме әлі мәзір қоспаған",
+    "This place hasn’t added its menu yet",
+    "该餐厅尚未添加菜单",
+  ],
+  "Загляните позже или выберите другое заведение.": [
+    "Кейінірек кіріңіз немесе басқа мекемені таңдаңыз.",
+    "Check back later or choose another place.",
+    "请稍后再来，或选择其他餐厅。",
+  ],
   "Проверьте поля и выбранные добавки.": [
     "Өрістер мен таңдалған қоспаларды тексеріңіз.",
     "Check the fields and selected extras.",

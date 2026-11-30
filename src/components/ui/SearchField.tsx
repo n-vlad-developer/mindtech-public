@@ -6,9 +6,11 @@ import s from "./SearchField.module.css";
 interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
+  /** "venues" on the catalog, "dishes" inside a venue menu. */
+  mode: "venues" | "dishes";
   className?: string;
 }
-export function SearchField({ value, onChange, className }: SearchFieldProps) {
+export function SearchField({ value, onChange, mode, className }: SearchFieldProps) {
   const tr = useCommerceText();
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,16 +45,8 @@ export function SearchField({ value, onChange, className }: SearchFieldProps) {
         autoComplete="off"
         spellCheck={false}
         maxLength={200}
-        placeholder={
-          window.location.pathname !== "/" || window.location.hash.startsWith("#/restaurant/")
-            ? tr("Найти блюдо в меню")
-            : t.search.placeholder
-        }
-        aria-label={
-          window.location.pathname !== "/" || window.location.hash.startsWith("#/restaurant/")
-            ? tr("Поиск блюд")
-            : t.search.label
-        }
+        placeholder={mode === "dishes" ? tr("Найти блюдо в меню") : t.search.placeholder}
+        aria-label={mode === "dishes" ? tr("Поиск блюд") : t.search.label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {

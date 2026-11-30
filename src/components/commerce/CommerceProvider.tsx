@@ -342,7 +342,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     if (lock.current) return;
     const form = new FormData(event.currentTarget);
     if (!validPhone(String(form.get("phone")))) {
-      setNotice("Проверьте поля и выбранные добавки.");
+      setNotice("Проверьте номер телефона");
       return;
     }
     lock.current = true;

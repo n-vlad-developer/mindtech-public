@@ -35,7 +35,12 @@ function Shell({ slug }: { slug: string }) {
         <a href="#main" className={s.skip}>
           {t.skip}
         </a>
-        <Header ready={splash.ready} query={query} onQueryChange={setQuery} />
+        <Header
+          ready={splash.ready}
+          query={query}
+          onQueryChange={setQuery}
+          searchMode={slug ? "dishes" : "venues"}
+        />
         {slug ? (
           <MenuPage query={query} />
         ) : (

@@ -76,7 +76,10 @@ export function mediaUrl(path: string | undefined | null): string {
   if (!path) return "";
   try {
     const u = new URL(path, appConfig.apiBaseUrl);
-    return ["https:", "http:"].includes(u.protocol) ? u.href : "";
+    if (u.protocol === "https:") return u.href;
+    // Plain http would be blocked as mixed content on the https site; allow it only for local mocks.
+    const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    return import.meta.env.DEV && u.protocol === "http:" && local ? u.href : "";
   } catch {
     return "";
   }

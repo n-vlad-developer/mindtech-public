@@ -16,7 +16,7 @@ function haystack(restaurant: Restaurant): string {
   return normalizeSearch(
     [
       restaurant.name,
-      restaurant.city,
+      ...allVariants(restaurant.city),
       ...allVariants(restaurant.cuisine),
       ...allVariants(restaurant.description),
       ...allVariants(restaurant.address),
