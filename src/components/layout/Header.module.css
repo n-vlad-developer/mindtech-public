@@ -42,28 +42,6 @@
   margin-right: 0;
 }
 
-.location {
-  grid-area: location;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.location > svg {
-  color: var(--q1-accent);
-}
-.location div {
-  display: flex;
-  flex-direction: column;
-  white-space: nowrap;
-}
-.location small {
-  font-size: 11px;
-  color: var(--q1-text-muted);
-}
-.location span {
-  font-size: 14px;
-  font-weight: 600;
-}
 .cart,
 .account {
   display: flex;
@@ -101,9 +79,6 @@
   .inner {
     grid-template-columns: auto minmax(120px, 1fr) auto;
     grid-template-areas: "brand search actions";
-  }
-  .location {
-    display: none;
   }
   .account span {
     display: none;
@@ -143,9 +118,6 @@
     min-height: var(--header-h);
   }
   .brand {
-    display: none;
-  }
-  .location {
     display: none;
   }
 }

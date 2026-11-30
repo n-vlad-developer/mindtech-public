@@ -20,14 +20,6 @@ function Shell({ slug }: { slug: string }) {
   const [query, setQuery] = useState(
     () => new URLSearchParams(location.search).get("q")?.slice(0, 200) || "",
   );
-  useEffect(() => {
-    const navigate = () => {
-      setQuery("");
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", navigate);
-    return () => window.removeEventListener("hashchange", navigate);
-  }, []);
 
   return (
     <>
@@ -59,17 +51,16 @@ function Shell({ slug }: { slug: string }) {
   );
 }
 
+/** Venue pages live at /:slug/ (optionally /:slug/cart, /order, /booking). */
+function readSlug(): string {
+  try {
+    return decodeURIComponent(window.location.pathname.split("/").filter(Boolean)[0] || "");
+  } catch {
+    return "";
+  }
+}
+
 export function App() {
-  const readSlug = () => {
-    const hash = window.location.hash.match(/^#\/restaurant\/([^/]+)/);
-    try {
-      return decodeURIComponent(
-        hash?.[1] || window.location.pathname.split("/").filter(Boolean)[0] || "",
-      );
-    } catch {
-      return "";
-    }
-  };
   const [slug, setSlug] = useState(readSlug);
   const [previousSlug] = useState(() => {
     try {
@@ -89,12 +80,8 @@ export function App() {
   const commerceSlug = slug || previousSlug;
   useEffect(() => {
     const change = () => setSlug(readSlug());
-    window.addEventListener("hashchange", change);
     window.addEventListener("popstate", change);
-    return () => {
-      window.removeEventListener("hashchange", change);
-      window.removeEventListener("popstate", change);
-    };
+    return () => window.removeEventListener("popstate", change);
   }, []);
   return (
     <LanguageProvider>

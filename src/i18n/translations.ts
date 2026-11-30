@@ -19,19 +19,14 @@ export interface Messages {
     emptyText: (query: string) => string;
     reset: string;
   };
-  intro: { title: string; text: string };
   count: (count: number) => string;
   card: {
     pickup: string;
     openMenu: string;
     inQ1: string;
-    unavailable: string;
-    menuUnavailable: string;
     address: string;
     /** Promotion badge, e.g. "Скидка 10% на самовывоз". */
     promo: (percent: number, pickupOnly: boolean) => string;
-    /** Suffix for a capped discount; receives the formatted amount ("2 900 ₸"). */
-    promoMax: (amount: string) => string;
     /** Accessible description of a rating. */
     rating: (score: string, count?: number) => string;
     noReviews: string;
@@ -73,20 +68,13 @@ export const messages: Record<Locale, Messages> = {
       emptyText: (q) => `По запросу «${q}» заведений нет. Попробуйте другое название.`,
       reset: "Сбросить поиск",
     },
-    intro: {
-      title: "Заведения Караганды",
-      text: "Откройте меню любимого заведения в Q1.",
-    },
     count: ruVenues,
     card: {
       pickup: "Самовывоз",
       openMenu: "Открыть меню",
       inQ1: "в Q1",
-      unavailable: "Временно недоступно",
-      menuUnavailable: "Меню сейчас недоступно",
       address: "Адрес",
       promo: (p, pickup) => (pickup ? `Скидка ${p}% на самовывоз` : `Скидка ${p}%`),
-      promoMax: (amount) => `макс. ${amount}`,
       rating: (score, count) => `Рейтинг ${score} из 5${count ? `, ${ruReviews(count)}` : ""}`,
       noReviews: "Пока нет отзывов",
     },
@@ -119,20 +107,13 @@ export const messages: Record<Locale, Messages> = {
       emptyText: (q) => `«${q}» сұранысы бойынша мекеме жоқ. Басқа атауды көріңіз.`,
       reset: "Іздеуді тазарту",
     },
-    intro: {
-      title: "Қарағанды мекемелері",
-      text: "Сүйікті мекемеңіздің мәзірін Q1‑де ашыңыз.",
-    },
     count: (n) => `${n} мекеме`,
     card: {
       pickup: "Алып кету",
       openMenu: "Мәзірді ашу",
       inQ1: "Q1‑де",
-      unavailable: "Уақытша қолжетімсіз",
-      menuUnavailable: "Мәзір қазір қолжетімсіз",
       address: "Мекенжай",
       promo: (p, pickup) => (pickup ? `Алып кетуге ${p}% жеңілдік` : `${p}% жеңілдік`),
-      promoMax: (amount) => `макс. ${amount}`,
       rating: (score, count) => `Рейтинг: 5-тен ${score}${count ? `, ${count} пікір` : ""}`,
       noReviews: "Әзірге пікір жоқ",
     },
@@ -165,20 +146,13 @@ export const messages: Record<Locale, Messages> = {
       emptyText: (q) => `No places match “${q}”. Try another name.`,
       reset: "Clear search",
     },
-    intro: {
-      title: "Places in Karaganda",
-      text: "Open the menu of your favourite place in Q1.",
-    },
     count: (n) => `${n} ${n === 1 ? "place" : "places"}`,
     card: {
       pickup: "Pickup",
       openMenu: "Open menu",
       inQ1: "in Q1",
-      unavailable: "Temporarily unavailable",
-      menuUnavailable: "Menu is currently unavailable",
       address: "Address",
       promo: (p, pickup) => (pickup ? `${p}% off pickup` : `${p}% off`),
-      promoMax: (amount) => `max ${amount}`,
       rating: (score, count) =>
         `Rated ${score} out of 5${count ? `, ${count} ${count === 1 ? "review" : "reviews"}` : ""}`,
       noReviews: "No reviews yet",
@@ -212,20 +186,13 @@ export const messages: Record<Locale, Messages> = {
       emptyText: (q) => `没有与“${q}”匹配的店铺，请换个名称试试。`,
       reset: "清除搜索",
     },
-    intro: {
-      title: "卡拉干达餐饮场所",
-      text: "在 Q1 中打开您喜爱的店铺菜单。",
-    },
     count: (n) => `${n} 家店铺`,
     card: {
       pickup: "自取",
       openMenu: "打开菜单",
       inQ1: "Q1",
-      unavailable: "暂时不可用",
-      menuUnavailable: "菜单暂不可用",
       address: "地址",
       promo: (p, pickup) => (pickup ? `自取享 ${p}% 优惠` : `${p}% 优惠`),
-      promoMax: (amount) => `最高 ${amount}`,
       rating: (score, count) => `评分 ${score}/5${count ? `，${count} 条评价` : ""}`,
       noReviews: "暂无评价",
     },

@@ -12,7 +12,6 @@ import {
   Check,
   MessageSquare,
   ArrowLeft,
-  UserRound,
 } from "lucide-react";
 import { appConfig } from "../../config/app.config";
 import { useI18n } from "../../i18n/context";
@@ -110,7 +109,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const [menuAttempt, setMenuAttempt] = useState(0);
   const loadedMenu = useRef("");
   const [lines, setLines] = useState<CartLine[]>(() => readCart(storage));
-  const [panel, setPanel] = useState<"cart" | "auth" | "order" | "booking" | null>(() =>
+  const [panel, setPanel] = useState<"cart" | "order" | "booking" | null>(() =>
     /\/(order)\/?$/.test(window.location.pathname)
       ? "order"
       : /\/(booking)\/?$/.test(window.location.pathname)
@@ -428,8 +427,6 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     currency,
     canOrder,
     openCart,
-    openAuth: () => setPanel("auth"),
-    user: "",
     openDish: setDish,
     openBooking: () => setPanel("booking"),
     openOrder: () => setPanel("order"),
@@ -448,17 +445,6 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
         </button>
       )}
       {dish && <ItemPanel item={dish} close={() => setDish(null)} />}
-      {panel === "auth" && (
-        <Modal title={tr("Вход в Q1")} onClose={() => setPanel(null)}>
-          <div className={s.empty}>
-            <UserRound size={40} />
-            <p>{tr("Личный кабинет скоро появится. Самовывоз доступен без регистрации.")}</p>
-            <button className={s.primary} onClick={() => setPanel(null)}>
-              {tr("Закрыть")}
-            </button>
-          </div>
-        </Modal>
-      )}
       {panel === "booking" && boot && <BookingPanel boot={boot} close={() => setPanel(null)} />}
       {panel === "order" && (
         <OrderPanel

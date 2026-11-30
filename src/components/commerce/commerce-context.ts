@@ -28,8 +28,6 @@ export interface CommerceState {
   currency: string;
   canOrder: boolean;
   openCart: () => void;
-  openAuth: () => void;
-  user: string;
   openDish: (item: Item) => void;
   openBooking: () => void;
   openOrder: () => void;

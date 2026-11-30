@@ -20,7 +20,6 @@ function haystack(restaurant: Restaurant): string {
       ...allVariants(restaurant.cuisine),
       ...allVariants(restaurant.description),
       ...allVariants(restaurant.address),
-      ...(restaurant.keywords ?? []),
     ].join(" "),
   );
 }

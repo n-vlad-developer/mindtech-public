@@ -3,7 +3,7 @@ import { readOwner } from "../../services/operations";
 import { useText } from "../../i18n/runtime";
 import { useMoney } from "../../i18n/commerce";
 import { m } from "motion/react";
-import { ShoppingBag, UserRound, CalendarDays } from "lucide-react";
+import { ShoppingBag, CalendarDays } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCommerce } from "../commerce/commerce-context";
 
@@ -30,20 +30,8 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
   const tr = useText();
   const money = useMoney();
   const { t } = useI18n();
-  const {
-    count,
-    total,
-    openCart,
-    openAuth,
-    user,
-    canOrder,
-    currency,
-    order,
-    openOrder,
-    openBooking,
-    boot,
-    slug,
-  } = useCommerce();
+  const { count, total, openCart, canOrder, currency, order, openOrder, openBooking, boot, slug } =
+    useCommerce();
   const [savedBooking, setSavedBooking] = useState(readBookingVenue);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -103,13 +91,6 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
               <span>#{order.order.id}</span>
             </button>
           )}
-          <button
-            className={s.account}
-            onClick={openAuth}
-            aria-label={user ? tr("Вы вошли — открыть") : tr("Вход и регистрация")}
-          >
-            <UserRound size={19} />
-          </button>
         </div>
       </div>
     </m.header>

@@ -20,7 +20,6 @@ interface Q1LoaderProps {
 export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
   const { t } = useI18n();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const limeId = `q1-lime-${uid}`;
   const shineId = `q1-shine-${uid}`;
   const clipId = `q1-clip-${uid}`;
 
@@ -44,10 +43,6 @@ export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
           className={s.logo}
         >
           <defs>
-            <linearGradient id={limeId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--q1-accent)" />
-              <stop offset="100%" stopColor="var(--q1-accent)" />
-            </linearGradient>
             <linearGradient id={shineId}>
               <stop offset="0%" stopColor="white" stopOpacity="0" />
               <stop offset="45%" stopColor="white" stopOpacity="0" />
@@ -65,10 +60,10 @@ export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
             <path d={Q1_Q_PATH} fill="#FAFAFA" />
           </g>
           <g className={s.tail}>
-            <path d={Q1_TAIL_PATH} fill={`url(#${limeId})`} />
+            <path d={Q1_TAIL_PATH} style={{ fill: "var(--q1-accent)" }} />
           </g>
           <g className={s.one}>
-            <path d={Q1_ONE_PATH} fill={`url(#${limeId})`} />
+            <path d={Q1_ONE_PATH} style={{ fill: "var(--q1-accent)" }} />
           </g>
           <g clipPath={`url(#${clipId})`}>
             <g className={s.shine}>

@@ -7,7 +7,6 @@ interface RestaurantGridProps {
   restaurants: Restaurant[];
   /** Entrance animation starts once the splash has left. */
   ready: boolean;
-  ranked?: boolean;
 }
 
 /** Cards that may be visible on the first screen (3 columns × 2 rows). */
@@ -27,7 +26,7 @@ const item: Variants = {
   }),
 };
 
-export function RestaurantGrid({ restaurants, ready, ranked }: RestaurantGridProps) {
+export function RestaurantGrid({ restaurants, ready }: RestaurantGridProps) {
   return (
     <ul className={s.grid} data-count={restaurants.length}>
       {restaurants.map((restaurant, index) => (
@@ -41,11 +40,7 @@ export function RestaurantGrid({ restaurants, ready, ranked }: RestaurantGridPro
           whileInView={index >= ABOVE_THE_FOLD ? "visible" : undefined}
           viewport={{ once: true, amount: 0.15 }}
         >
-          <RestaurantCard
-            restaurant={restaurant}
-            priority={index < 3}
-            rank={ranked ? index + 1 : undefined}
-          />
+          <RestaurantCard restaurant={restaurant} priority={index < 3} />
         </m.li>
       ))}
     </ul>

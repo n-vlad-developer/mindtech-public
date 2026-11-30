@@ -18,7 +18,6 @@ export function mapVenue(v: Venue): Restaurant {
     coverUrl: venueCover(v),
     menuUrl: `/${encodeURIComponent(v.slug)}/`,
     pickupAvailable: v.pickup?.available === true,
-    isActive: true,
     promotion:
       v.pickup?.available && Number(v.pickup.discount_percent) > 0
         ? { discountPercent: Number(v.pickup.discount_percent), pickupOnly: true }
