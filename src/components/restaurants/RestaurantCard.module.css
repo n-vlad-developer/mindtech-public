@@ -383,14 +383,3 @@ a.card:active .go {
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-
-/* "Топ" / "Рекомендуем" for picks merged into the catalog. */
-.highlight {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--q1-accent);
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}

@@ -1,4 +1,3 @@
-import type { TextKey } from "../../i18n/strings";
 import { m, type Variants } from "motion/react";
 import type { Restaurant } from "../../types/restaurant";
 import { RestaurantCard } from "./RestaurantCard";
@@ -8,8 +7,6 @@ interface RestaurantGridProps {
   restaurants: Restaurant[];
   /** Entrance animation starts once the splash has left. */
   ready: boolean;
-  /** Optional label per venue id, e.g. "Топ" for picks merged into the catalog. */
-  badges?: Record<string, TextKey>;
 }
 
 /** Cards that may be visible on the first screen (3 columns × 2 rows). */
@@ -29,7 +26,7 @@ const item: Variants = {
   }),
 };
 
-export function RestaurantGrid({ restaurants, ready, badges }: RestaurantGridProps) {
+export function RestaurantGrid({ restaurants, ready }: RestaurantGridProps) {
   return (
     <ul className={s.grid} data-count={restaurants.length}>
       {restaurants.map((restaurant, index) => (
@@ -43,11 +40,7 @@ export function RestaurantGrid({ restaurants, ready, badges }: RestaurantGridPro
           whileInView={index >= ABOVE_THE_FOLD ? "visible" : undefined}
           viewport={{ once: true, amount: 0.15 }}
         >
-          <RestaurantCard
-            restaurant={restaurant}
-            priority={index < 3}
-            highlight={badges?.[restaurant.id]}
-          />
+          <RestaurantCard restaurant={restaurant} priority={index < 3} />
         </m.li>
       ))}
     </ul>

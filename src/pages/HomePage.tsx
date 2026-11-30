@@ -47,11 +47,13 @@ const intro: Variants = {
   }),
 };
 
-/** A pick section with fewer venues leaves most of its row empty, so they join the catalog. */
-const MIN_SECTION = 3;
+/**
+ * Promotion tiers from the API (`promotion_level`): 3 — premium, banner carousel;
+ * 2 — "promotion +", «Мы рекомендуем»; 1 — standard promotion, «Топ заведений»; 0 — catalog.
+ */
 const PICKS = [
-  { level: 2, title: "Мы рекомендуем", badge: "Рекомендуем" },
-  { level: 1, title: "Топ заведений", badge: "Топ" },
+  { level: 2, title: "Мы рекомендуем" },
+  { level: 1, title: "Топ заведений" },
 ] as const;
 
 const FILTERS: { key: keyof CatalogFilters; label: TextKey }[] = [
@@ -89,22 +91,14 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   );
   const { results, retry } = useDishSearch(all, deferredQuery, locale);
 
-  // Without filters: carousel (level 3), pick sections with enough venues, then the catalog.
-  // Small pick sections are merged into the catalog with a badge on the card.
+  // Without filters: carousel (level 3), «Мы рекомендуем» (2), «Топ заведений» (1), then the
+  // catalog with the rest; each venue appears once, in its tier, in the API order.
   const layout = useMemo(() => {
     if (!all) return null;
-    const sections: { level: number; title: TextKey; venues: Restaurant[] }[] = [];
-    const highlighted: { venue: Restaurant; badge: TextKey }[] = [];
-    for (const pick of PICKS) {
-      const venues = all.filter((v) => v.promotionLevel === pick.level);
-      if (venues.length >= MIN_SECTION) sections.push({ ...pick, venues });
-      else highlighted.push(...venues.map((venue) => ({ venue, badge: pick.badge })));
-    }
-    const catalog = [...highlighted.map((h) => h.venue), ...all.filter((v) => !v.promotionLevel)];
-    const badges: Record<string, TextKey> = Object.fromEntries(
-      highlighted.map((h) => [h.venue.id, h.badge]),
-    );
-    return { sections, catalog, badges };
+    const sections: { level: number; title: TextKey; venues: Restaurant[] }[] = PICKS.map(
+      (pick) => ({ ...pick, venues: all.filter((v) => v.promotionLevel === pick.level) }),
+    ).filter((section) => section.venues.length > 0);
+    return { sections, catalog: all.filter((v) => !v.promotionLevel) };
   }, [all]);
 
   const discount = all ? maxDiscount(all) : 0;
@@ -194,13 +188,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
         {state.status === "loading" && <CatalogSkeleton />}
         {state.status === "error" && <ErrorState onRetry={onRetry} />}
         {all && all.length === 0 && <EmptyState />}
-        {grid && grid.length > 0 && (
-          <RestaurantGrid
-            restaurants={grid}
-            ready={ready}
-            badges={filtering ? undefined : layout?.badges}
-          />
-        )}
+        {grid && grid.length > 0 && <RestaurantGrid restaurants={grid} ready={ready} />}
         {searching && results && results.hits.length > 0 && (
           <section className={`${featuredStyles.topSection} ${s.dishSection}`}>
             <h2>{tr("Блюда")}</h2>

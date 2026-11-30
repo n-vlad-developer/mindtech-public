@@ -3,7 +3,7 @@ import { useOpeningStatus } from "../../hooks/useOpeningStatus";
 import { ArrowUpRight, MapPin, ShoppingBag, Star, Tag, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "../../i18n/context";
-import { useT, type TextKey } from "../../i18n/strings";
+import { useT } from "../../i18n/strings";
 import { LOCALES } from "../../i18n/locales";
 import type { Restaurant } from "../../types/restaurant";
 import s from "./RestaurantCard.module.css";
@@ -12,11 +12,9 @@ interface RestaurantCardProps {
   restaurant: Restaurant;
   /** Above-the-fold cards load their cover eagerly. */
   priority?: boolean;
-  /** Small accent label above the name (Russian source text, translated here). */
-  highlight?: TextKey;
 }
 
-export function RestaurantCard({ restaurant, priority = false, highlight }: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, priority = false }: RestaurantCardProps) {
   const { t, l, locale } = useI18n();
   const tr = useT();
   const { name, logoUrl, pickupAvailable, promotion, rating } = restaurant;
@@ -100,7 +98,6 @@ export function RestaurantCard({ restaurant, priority = false, highlight }: Rest
             />
           )}
           <div className={s.heading}>
-            {highlight && <span className={s.highlight}>{tr(highlight)}</span>}
             <h3 className={s.title}>{name}</h3>
             {subtitle && <p className={s.subtitle}>{subtitle}</p>}
           </div>
