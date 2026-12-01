@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Q1_ONE_PATH, Q1_Q_PATH, Q1_TAIL_PATH, Q1_VIEWBOX } from "../../assets/logos/q1-paths";
-import { useI18n } from "../../i18n/context";
+import { useT } from "../../i18n/strings";
 import s from "./Q1Loader.module.css";
 
 interface Q1LoaderProps {
@@ -18,7 +18,7 @@ interface Q1LoaderProps {
  * durations, easing, shine and tagline. Only the wrapper was adapted to Vite.
  */
 export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
-  const { t } = useI18n();
+  const tr = useT();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const shineId = `q1-shine-${uid}`;
   const clipId = `q1-clip-${uid}`;
@@ -29,7 +29,7 @@ export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
       data-playing={playing}
       data-leaving={leaving}
       role="status"
-      aria-label={t.loader.loading}
+      aria-label={tr("Загрузка")}
       aria-live="polite"
       className={s.overlay}
     >
@@ -74,7 +74,7 @@ export function Q1Loader({ leaving = false, playing = true }: Q1LoaderProps) {
           </g>
         </svg>
         <div className={s.tagline}>
-          {t.loader.lines.map((line) => (
+          {[tr("Все возможности"), tr("в одном QR")].map((line) => (
             <span className={s.line} key={line}>
               {line}
             </span>

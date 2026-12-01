@@ -1,14 +1,14 @@
 import { Store } from "lucide-react";
-import { useI18n } from "../../i18n/context";
+import { useT } from "../../i18n/strings";
 import { StatusMessage } from "./StatusMessage";
 
 export function EmptyState() {
-  const { t } = useI18n();
+  const tr = useT();
   return (
     <StatusMessage
       icon={<Store size={22} strokeWidth={1.9} />}
-      title={t.states.emptyTitle}
-      text={t.states.emptyText}
+      title={tr("Заведений пока нет")}
+      text={tr("Как только заведения Караганды подключатся, они появятся здесь.")}
     />
   );
 }

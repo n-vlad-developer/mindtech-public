@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "../../i18n/context";
+import { useT } from "../../i18n/strings";
 import { LOCALES } from "../../i18n/locales";
 import s from "./LanguageSelect.module.css";
 
@@ -8,7 +9,8 @@ const FLAGS = { kk: "kz", ru: "ru", en: "gb", zh: "cn" } as const;
 
 /** Language menu modelled on Q1 LanguageSelect (guest.mindtech.kz), extended with Chinese. */
 export function LanguageSelect() {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale } = useI18n();
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -61,7 +63,7 @@ export function LanguageSelect() {
         ref={triggerRef}
         type="button"
         className={s.trigger}
-        aria-label={`${t.language.label}: ${current.name}`}
+        aria-label={`${tr("Выбрать язык")}: ${current.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -89,7 +91,7 @@ export function LanguageSelect() {
           className={s.menu}
           id={menuId}
           role="menu"
-          aria-label={t.language.label}
+          aria-label={tr("Выбрать язык")}
           onKeyDown={onMenuKeyDown}
         >
           {LOCALES.map((item, index) => (

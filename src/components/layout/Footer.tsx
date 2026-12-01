@@ -1,7 +1,7 @@
 import { ArrowUpRight, FileText, Mail } from "lucide-react";
 import mindtechLogo from "../../assets/logos/mindtech-logo.svg";
 import { mindtechLinks } from "../../config/app.config";
-import { useI18n } from "../../i18n/context";
+import { useT } from "../../i18n/strings";
 import s from "./Footer.module.css";
 
 /** Instagram glyph exactly as drawn in the original Q1 footer. */
@@ -28,7 +28,7 @@ function InstagramIcon() {
  * (structure, sizes, grey-blue palette and original blue MindTech mark).
  */
 export function Footer() {
-  const { t } = useI18n();
+  const tr = useT();
   return (
     <footer className={s.footer}>
       <div className={s.inner}>
@@ -48,7 +48,7 @@ export function Footer() {
         <div className={s.links}>
           <a href={mindtechLinks.documents} target="_blank" rel="noopener noreferrer">
             <FileText size={16} aria-hidden="true" />
-            {t.footer.documents}
+            {tr("Документы")}
             <ArrowUpRight size={12} aria-hidden="true" />
           </a>
           <a href={`mailto:${mindtechLinks.email}`}>
@@ -61,7 +61,7 @@ export function Footer() {
             <ArrowUpRight size={12} aria-hidden="true" />
           </a>
         </div>
-        <p className={s.copyright}>© 2026 Mind Technology LTD. {t.footer.rights}</p>
+        <p className={s.copyright}>© 2026 Mind Technology LTD. {tr("Все права защищены.")}</p>
       </div>
     </footer>
   );

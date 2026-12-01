@@ -15,7 +15,7 @@ interface RestaurantCardProps {
 }
 
 export function RestaurantCard({ restaurant, priority = false }: RestaurantCardProps) {
-  const { t, l, locale } = useI18n();
+  const { l, locale } = useI18n();
   const tr = useT();
   const { name, logoUrl, pickupAvailable, promotion, rating } = restaurant;
   const [failedCover, setFailedCover] = useState<string>();
@@ -31,7 +31,9 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
 
   const promoText =
     promotion && promotion.discountPercent > 0
-      ? t.card.promo(promotion.discountPercent, Boolean(promotion.pickupOnly))
+      ? tr(promotion.pickupOnly ? "Скидка {n}% на самовывоз" : "Скидка {n}%", {
+          n: promotion.discountPercent,
+        })
       : null;
 
   const ratingScore = rating
@@ -115,7 +117,7 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
                 className={s.metaAccent}
                 aria-hidden="true"
               />
-              {t.card.pickup}
+              {tr("Самовывоз")}
             </span>
           )}
           {rating && ratingScore ? (
@@ -127,7 +129,7 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
           {address && (
             <span className={`${s.metaItem} ${s.address}`}>
               <MapPin size={14} aria-hidden="true" />
-              <span className="visually-hidden">{t.card.address}: </span>
+              <span className="visually-hidden">{tr("Адрес")}: </span>
               <span className={s.addressText}>{address}</span>
             </span>
           )}
@@ -135,7 +137,7 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
       </div>
       <span className="visually-hidden">
         {" "}
-        — {t.card.openMenu} {t.card.inQ1}
+        — {tr("Открыть меню")} {tr("в Q1")}
       </span>
     </a>
   );

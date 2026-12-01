@@ -138,7 +138,7 @@ export function OrderPanel({
             {order.can_cancel &&
               (confirm ? (
                 <ConfirmBox
-                  title={tr("Отменить заказ #{id}?").replace("{id}", String(order.order.id))}
+                  title={tr("Отменить заказ #{id}?", { id: order.order.id })}
                   confirmLabel={tr("Да, отменить")}
                   busy={busy}
                   onConfirm={cancel}

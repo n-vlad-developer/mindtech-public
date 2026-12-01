@@ -28,7 +28,7 @@ import {
 } from "../utils/catalogFilters";
 import { searchRestaurants } from "../utils/searchRestaurants";
 import s from "./HomePage.module.css";
-import { useContent, useT, type TextKey } from "../i18n/strings";
+import { useContent, usePlural, useT, type TextKey } from "../i18n/strings";
 import { useMoney } from "../i18n/money";
 
 interface HomePageProps {
@@ -68,8 +68,14 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   const content = useContent();
   const money = useMoney();
   const now = useNow();
-  const { t, locale } = useI18n();
-  useDocumentMeta({ title: t.meta.title, description: t.meta.description, path: "/" });
+  const { locale } = useI18n();
+  const plural = usePlural();
+  const title = tr("Q1 Самовывоз — заведения Караганды");
+  useDocumentMeta({
+    title,
+    description: tr("Каталог заведений Караганды. Выберите заведение и откройте его меню в Q1."),
+    path: "/",
+  });
   const animate = ready ? "visible" : "hidden";
   const deferredQuery = useDeferredValue(query);
   const searching = deferredQuery.trim().length > 0;
@@ -108,8 +114,8 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   let summary: string | null = null;
   if (all && all.length > 0 && grid) {
     summary = filtering
-      ? t.search.found(grid.length + (searching ? results?.hits.length || 0 : 0))
-      : t.count(grid.length);
+      ? tr("Найдено: {n}", { n: grid.length + (searching ? results?.hits.length || 0 : 0) })
+      : plural("venues", grid.length);
   }
   const nothingFound =
     all &&
@@ -120,16 +126,14 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   return (
     <main id="main" className={s.main} tabIndex={-1}>
       {/* The page title comes first in the outline; the carousel and picks sit above the catalog. */}
-      <h1 className="visually-hidden">{t.meta.title}</h1>
+      <h1 className="visually-hidden">{title}</h1>
       <section className={`container ${s.catalog}`} aria-labelledby="catalog-title">
         <ContinueCart venues={all} />
         {all && all.length > 0 && (
           <div className={s.offer}>
             <p className={s.offerText}>
               <strong>{tr("Закажите заранее и заберите без очереди")}</strong>
-              {discount > 0 && (
-                <span>{tr("Скидка до {n}% на самовывоз").replace("{n}", String(discount))}</span>
-              )}
+              {discount > 0 && <span>{tr("Скидка до {n}% на самовывоз", { n: discount })}</span>}
             </p>
             <div className={s.filters} role="group" aria-label={tr("Фильтры заведений")}>
               {FILTERS.map(({ key, label }) => (
@@ -233,8 +237,14 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
         {nothingFound && (
           <StatusMessage
             icon={<SearchX size={22} strokeWidth={1.9} />}
-            title={searching ? t.search.emptyTitle : tr("Под фильтры ничего не подходит")}
-            text={searching ? t.search.emptyText(deferredQuery.trim()) : undefined}
+            title={searching ? tr("Ничего не нашлось") : tr("Под фильтры ничего не подходит")}
+            text={
+              searching
+                ? tr("По запросу «{q}» заведений нет. Попробуйте другое название.", {
+                    q: deferredQuery.trim(),
+                  })
+                : undefined
+            }
             action={
               <button
                 type="button"
@@ -244,7 +254,7 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
                   setFilters(NO_FILTERS);
                 }}
               >
-                {searching ? t.search.reset : tr("Сбросить фильтры")}
+                {searching ? tr("Сбросить поиск") : tr("Сбросить фильтры")}
               </button>
             }
           />
@@ -268,8 +278,8 @@ function ContinueCart({ venues }: { venues: Restaurant[] | null }) {
     <a className={s.continueCart} href={venue.menuUrl}>
       <ShoppingBag size={20} aria-hidden="true" />
       <span>
-        {tr("Ваша корзина в «{venue}»").replace("{venue}", venue.name)}
-        <small>{tr("В корзине: {n}").replace("{n}", String(saved.count))}</small>
+        {tr("Ваша корзина в «{venue}»", { venue: venue.name })}
+        <small>{tr("В корзине: {n}", { n: saved.count })}</small>
       </span>
       <b>
         {tr("Продолжить")}

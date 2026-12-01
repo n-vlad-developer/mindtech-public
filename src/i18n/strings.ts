@@ -411,20 +411,115 @@ export const strings = {
     "请详细描述发生的情况",
   ],
   "Отправить обращение": ["Өтініш жіберу", "Send feedback", "提交反馈"],
+  // Catalog, header, footer and loader (ru/kk/en of the footer, language menu and loader are
+  // taken verbatim from the existing Q1 frontend, guest.mindtech.kz).
+  "Q1 Самовывоз — заведения Караганды": [
+    "Q1 — Қарағанды мекемелері",
+    "Q1 Pickup — places in Karaganda",
+    "Q1 自取 — 卡拉干达餐饮场所",
+  ],
+  "Каталог заведений Караганды. Выберите заведение и откройте его меню в Q1.": [
+    "Қарағанды мекемелерінің каталогы. Мекемені таңдап, оның мәзірін Q1‑де ашыңыз.",
+    "A catalog of places in Karaganda. Choose a place and open its menu in Q1.",
+    "卡拉干达餐饮场所目录。选择店铺，在 Q1 中打开它的菜单。",
+  ],
+  "К заведениям": ["Мекемелерге өту", "Skip to places", "跳至店铺列表"],
+  "Q1 Pickup and Delivery by Mind Technology — на главную": [
+    "Q1 Pickup and Delivery by Mind Technology — басты бет",
+    "Q1 Pickup and Delivery by Mind Technology — home",
+    "Q1 Pickup and Delivery by Mind Technology — 首页",
+  ],
+  "Выбрать язык": ["Тілді таңдау", "Choose language", "选择语言"],
+  "Поиск заведений": ["Мекемелерді іздеу", "Search places", "搜索店铺"],
+  "Поиск заведений, кухни и блюд": [
+    "Мекеме, асхана немесе тағам іздеу",
+    "Search places, cuisines or dishes",
+    "搜索店铺、菜系或菜品",
+  ],
+  "Очистить поиск": ["Іздеуді тазарту", "Clear search", "清除搜索"],
+  "Найдено: {n}": ["Табылды: {n}", "Found: {n}", "找到 {n} 家"],
+  "Ничего не нашлось": ["Ештеңе табылмады", "Nothing found", "未找到结果"],
+  "По запросу «{q}» заведений нет. Попробуйте другое название.": [
+    "«{q}» сұранысы бойынша мекеме жоқ. Басқа атауды көріңіз.",
+    "No places match “{q}”. Try another name.",
+    "没有与“{q}”匹配的店铺，请换个名称试试。",
+  ],
+  "Сбросить поиск": ["Іздеуді тазарту", "Clear search", "清除搜索"],
+  "в Q1": ["Q1‑де", "in Q1", "Q1"],
+  "Скидка {n}% на самовывоз": ["Алып кетуге {n}% жеңілдік", "{n}% off pickup", "自取享 {n}% 优惠"],
+  "Скидка {n}%": ["{n}% жеңілдік", "{n}% off", "{n}% 优惠"],
+  "Загружаем заведения…": ["Мекемелер жүктелуде…", "Loading places…", "正在加载店铺…"],
+  "Заведений пока нет": ["Әзірге мекемелер жоқ", "No places yet", "暂无店铺"],
+  "Как только заведения Караганды подключатся, они появятся здесь.": [
+    "Қарағанды мекемелері қосылғанда, олар осында пайда болады.",
+    "Places in Karaganda will appear here as soon as they join.",
+    "卡拉干达的店铺加入后将显示在这里。",
+  ],
+  "Не удалось загрузить заведения": [
+    "Мекемелерді жүктеу мүмкін болмады",
+    "Couldn’t load places",
+    "无法加载店铺",
+  ],
+  "Проверьте подключение к интернету и попробуйте ещё раз.": [
+    "Интернет байланысын тексеріп, қайталап көріңіз.",
+    "Check your internet connection and try again.",
+    "请检查网络连接后重试。",
+  ],
+  Документы: ["Құжаттар", "Documents", "文件"],
+  "Все права защищены.": ["Барлық құқықтар қорғалған.", "All rights reserved.", "版权所有。"],
+  Загрузка: ["Жүктелуде", "Loading", "加载中"],
+  "Все возможности": ["Барлық мүмкіндік", "Every service", "所有服务"],
+  "в одном QR": ["бір QR-кодта", "in one QR", "尽在一个二维码"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TextKey = keyof typeof strings;
 
 const INDEX = { kk: 0, en: 1, zh: 2 } as const;
 
-export function translate(key: TextKey, locale: Locale): string {
-  return locale === "ru" ? key : strings[key][INDEX[locale]];
+/** Values for {placeholders} in a string, e.g. `tr("В корзине: {n}", { n: 2 })`. */
+export type TextParams = Record<string, string | number>;
+
+const fill = (text: string, params?: TextParams) =>
+  params ? text.replace(/\{(\w+)\}/g, (all, name: string) => String(params[name] ?? all)) : text;
+
+export function translate(key: TextKey, locale: Locale, params?: TextParams): string {
+  return fill(locale === "ru" ? key : strings[key][INDEX[locale]], params);
 }
 
 /** Typed interface strings for the current language. */
 export function useT() {
   const { locale } = useI18n();
-  return (key: TextKey) => translate(key, locale);
+  return (key: TextKey, params?: TextParams) => translate(key, locale, params);
+}
+
+type PluralForms = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
+
+/** Counted phrases: CLDR plural forms per language, {n} is the number. */
+export const plurals = {
+  venues: {
+    ru: {
+      one: "{n} заведение",
+      few: "{n} заведения",
+      many: "{n} заведений",
+      other: "{n} заведения",
+    },
+    kk: { other: "{n} мекеме" },
+    en: { one: "{n} place", other: "{n} places" },
+    zh: { other: "{n} 家店铺" },
+  },
+} as const satisfies Record<string, Record<Locale, PluralForms>>;
+
+export type PluralKey = keyof typeof plurals;
+
+export function translatePlural(key: PluralKey, count: number, locale: Locale): string {
+  const forms: PluralForms = plurals[key][locale];
+  return fill(forms[new Intl.PluralRules(locale).select(count)] ?? forms.other, { n: count });
+}
+
+/** Counted phrases for the current language, e.g. `plural("venues", 5)` → "5 заведений". */
+export function usePlural() {
+  const { locale } = useI18n();
+  return (key: PluralKey, count: number) => translatePlural(key, count, locale);
 }
 
 /** Menu content from the API (names of dishes, categories, modifiers, tags, halls). */

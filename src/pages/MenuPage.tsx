@@ -47,14 +47,15 @@ export function MenuPage({ query }: { query: string }) {
   const hours = useOpeningStatus(boot?.venue.opening_hours, boot?.venue.timezone);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [failedCover, setFailedCover] = useState("");
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const venueUrlPath = venuePath(slug);
   useDocumentMeta({
     title: boot
       ? `${boot.venue.name} — ${tr(canOrder ? "меню и самовывоз" : "меню")} | Q1`
-      : t.meta.title,
+      : tr("Q1 Самовывоз — заведения Караганды"),
     description:
-      (boot && (boot.venue.welcome_text?.[locale] || boot.venue.description)) || t.meta.description,
+      (boot && (boot.venue.welcome_text?.[locale] || boot.venue.description)) ||
+      tr("Каталог заведений Караганды. Выберите заведение и откройте его меню в Q1."),
     path: venueUrlPath,
     structuredData: boot
       ? restaurantJsonLd(boot, pageUrl(venueUrlPath), cover || mediaUrl(boot.venue.logo))
@@ -212,7 +213,7 @@ export function MenuPage({ query }: { query: string }) {
           <h2>{tr("Меню")}</h2>
         </div>
         <span className={s.muted}>
-          {pending || emptyMenu ? "" : t.search.found(visible.length)}
+          {pending || emptyMenu ? "" : tr("Найдено: {n}", { n: visible.length })}
         </span>
       </div>
       {boot.menus.length > 1 && (

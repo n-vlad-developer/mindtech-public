@@ -72,7 +72,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     if (!canOrder || !cart.add(item, modifiers, note, qty)) return false;
     setToast({
       id: Date.now(),
-      text: tr("Добавлено: {name}").replace("{name}", content(item.name)),
+      text: tr("Добавлено: {name}", { name: content(item.name) }),
     });
     return true;
   }

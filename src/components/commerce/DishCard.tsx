@@ -63,11 +63,7 @@ export function DishCard({ dish }: { dish: Item }) {
       >
         <FoodImage dish={dish} />
         {dish.tags?.[0] && <span className={s.dishBadge}>{content(dish.tags[0])}</span>}
-        {inCart > 0 && (
-          <span className={s.inCartBadge}>
-            {tr("В корзине: {n}").replace("{n}", String(inCart))}
-          </span>
-        )}
+        {inCart > 0 && <span className={s.inCartBadge}>{tr("В корзине: {n}", { n: inCart })}</span>}
       </button>
       <div className={s.dishBody}>
         {dish.weight != null && (

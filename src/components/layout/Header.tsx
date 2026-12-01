@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useCommerce } from "../commerce/commerce-context";
 import { navigate, venuePath } from "../../app/navigation";
 
-import { useI18n } from "../../i18n/context";
 import { LanguageSelect } from "../ui/LanguageSelect";
 import { BrandLogo } from "../ui/BrandLogo";
 import { SearchField } from "../ui/SearchField";
@@ -30,7 +29,6 @@ function readBookingVenue(): string {
 export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps) {
   const tr = useT();
   const money = useMoney();
-  const { t } = useI18n();
   const {
     count,
     total,
@@ -61,7 +59,11 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className={s.inner}>
-        <a className={s.brand} href="/" aria-label={t.homeLabel}>
+        <a
+          className={s.brand}
+          href="/"
+          aria-label={tr("Q1 Pickup and Delivery by Mind Technology — на главную")}
+        >
           <BrandLogo />
         </a>
         <SearchField

@@ -7,7 +7,7 @@ import { Header } from "../components/layout/Header";
 import { Q1Loader } from "../components/ui/Q1Loader";
 import { useRestaurants } from "../hooks/useRestaurants";
 import { useSplash } from "../hooks/useSplash";
-import { useI18n } from "../i18n/context";
+import { useT } from "../i18n/strings";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { HomePage } from "../pages/HomePage";
 import { interceptLinks, useRoute } from "./navigation";
@@ -22,7 +22,7 @@ const MenuPage = lazy(() => loadMenuPage().then((m) => ({ default: m.MenuPage })
 const queryFrom = (search: string) => new URLSearchParams(search).get("q")?.slice(0, 200) || "";
 
 function Shell() {
-  const { t } = useI18n();
+  const tr = useT();
   const route = useRoute();
   const { slug } = route;
   // The catalog stays loaded while moving between pages.
@@ -47,7 +47,7 @@ function Shell() {
     <>
       <div className={s.shell} aria-hidden={splash.visible && !splash.leaving ? true : undefined}>
         <a href="#main" className={s.skip}>
-          {t.skip}
+          {tr("К заведениям")}
         </a>
         <Header
           ready={splash.ready}

@@ -1,7 +1,6 @@
 import { useT } from "../../i18n/strings";
 import { Search, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useI18n } from "../../i18n/context";
 import s from "./SearchField.module.css";
 interface SearchFieldProps {
   value: string;
@@ -12,7 +11,6 @@ interface SearchFieldProps {
 }
 export function SearchField({ value, onChange, mode, className }: SearchFieldProps) {
   const tr = useT();
-  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   // "/" focuses the search, as on most catalog sites (ignored while typing elsewhere).
   useEffect(() => {
@@ -45,8 +43,10 @@ export function SearchField({ value, onChange, mode, className }: SearchFieldPro
         autoComplete="off"
         spellCheck={false}
         maxLength={200}
-        placeholder={mode === "dishes" ? tr("Найти блюдо в меню") : t.search.placeholder}
-        aria-label={mode === "dishes" ? tr("Поиск блюд") : t.search.label}
+        placeholder={
+          mode === "dishes" ? tr("Найти блюдо в меню") : tr("Поиск заведений, кухни и блюд")
+        }
+        aria-label={mode === "dishes" ? tr("Поиск блюд") : tr("Поиск заведений")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -60,7 +60,7 @@ export function SearchField({ value, onChange, mode, className }: SearchFieldPro
         <button
           type="button"
           className={s.clear}
-          aria-label={t.search.clear}
+          aria-label={tr("Очистить поиск")}
           onClick={() => {
             onChange("");
             inputRef.current?.focus();

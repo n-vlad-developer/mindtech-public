@@ -13,7 +13,7 @@ export function useOpeningStatus(schedule: Venue["opening_hours"], timezone?: st
       : state.closed
         ? tr("Сейчас закрыто")
         : state.remaining <= 30
-          ? tr("Закроется через {n} мин").replace("{n}", String(state.remaining))
+          ? tr("Закроется через {n} мин", { n: state.remaining })
           : tr("Сейчас открыто"),
   };
 }

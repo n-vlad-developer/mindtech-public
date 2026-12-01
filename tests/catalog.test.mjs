@@ -135,4 +135,35 @@ test("every interface string has non-empty kk, en and zh translations", async ()
     ([, row]) => row.length !== 3 || row.some((text) => !text.trim()),
   );
   assert.deepEqual(missing, []);
+  // Every translation keeps the same {placeholders} as the Russian text.
+  const names = (text) =>
+    [...text.matchAll(/\{(\w+)\}/g)]
+      .map((m) => m[1])
+      .sort()
+      .join();
+  const broken = Object.entries(strings).filter(([key, row]) =>
+    row.some((text) => names(text) !== names(key)),
+  );
+  assert.deepEqual(broken, []);
+});
+
+test("placeholders and plural forms", async () => {
+  const { translate, translatePlural } = await server.ssrLoadModule("/src/i18n/strings.ts");
+  assert.equal(translate("В корзине: {n}", "ru", { n: 3 }), "В корзине: 3");
+  assert.equal(translate("В корзине: {n}", "en", { n: 3 }), "In cart: 3");
+  assert.equal(
+    translate("Ваша корзина в «{venue}»", "kk", { venue: "Мята" }),
+    "«Мята» мекемесіндегі себетіңіз",
+  );
+  assert.equal(translate("Корзина", "ru"), "Корзина");
+  assert.deepEqual(
+    [1, 2, 5, 21, 0].map((n) => translatePlural("venues", n, "ru")),
+    ["1 заведение", "2 заведения", "5 заведений", "21 заведение", "0 заведений"],
+  );
+  assert.deepEqual(
+    [1, 2].map((n) => translatePlural("venues", n, "en")),
+    ["1 place", "2 places"],
+  );
+  assert.equal(translatePlural("venues", 7, "kk"), "7 мекеме");
+  assert.equal(translatePlural("venues", 7, "zh"), "7 家店铺");
 });

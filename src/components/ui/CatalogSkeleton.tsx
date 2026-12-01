@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useI18n } from "../../i18n/context";
+import { useT } from "../../i18n/strings";
 import s from "./CatalogSkeleton.module.css";
 
 /** Delay before placeholders appear, so fast responses never flash a loading state. */
@@ -7,7 +7,7 @@ const SHOW_AFTER_MS = 250;
 
 /** Loading placeholders for the catalog grid (used while a real API request is in flight). */
 export function CatalogSkeleton({ count = 3 }: { count?: number }) {
-  const { t } = useI18n();
+  const tr = useT();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export function CatalogSkeleton({ count = 3 }: { count?: number }) {
 
   return (
     <div className={s.grid} role="status" aria-busy="true" data-shown={shown}>
-      <span className="visually-hidden">{t.states.loading}</span>
+      <span className="visually-hidden">{tr("Загружаем заведения…")}</span>
       {Array.from({ length: count }, (_, index) => (
         <div className={s.card} key={index} aria-hidden="true">
           <div className={s.media} />

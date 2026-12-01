@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nContext, type I18nValue } from "./context";
 import { DEFAULT_LOCALE, isLocale, LOCALES, localize, type Locale } from "./locales";
-import { messages } from "./translations";
 
 const STORAGE_KEY = "q1-pickup:language";
 
@@ -43,7 +42,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       setLocale,
-      t: messages[locale],
       l: (text) => localize(text, locale),
     }),
     [locale, setLocale],
