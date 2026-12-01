@@ -2,7 +2,12 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+// No HMR socket: tests only load modules, and the port may be taken by a running dev server.
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false, ws: false },
+  appType: "custom",
+  logLevel: "warn",
+});
 after(() => server.close());
 const math = await server.ssrLoadModule("/src/utils/order.ts");
 const operations = await server.ssrLoadModule("/src/services/operations.ts");

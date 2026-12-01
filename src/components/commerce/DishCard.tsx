@@ -6,20 +6,34 @@ import { useMoney } from "../../i18n/money";
 import { useContent, useT } from "../../i18n/strings";
 import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
+/**
+ * Dish photo with a shimmer while it loads and a short fade-in once it arrives
+ * (already cached photos appear at once); an icon when there is no photo or it fails.
+ */
 export function FoodImage({ dish }: { dish: Item }) {
   const content = useContent();
   const [failed, setFailed] = useState("");
+  const [loaded, setLoaded] = useState<{ src: string; cached: boolean } | null>(null);
   const src = mediaUrl(dish.image_src || dish.image_url);
-  return !src || failed === src ? (
-    <div className={s.foodFallback}>
-      <UtensilsCrossed size={32} />
-    </div>
-  ) : (
+  if (!src || failed === src)
+    return (
+      <div className={s.foodFallback}>
+        <UtensilsCrossed size={32} />
+      </div>
+    );
+  const state = loaded?.src === src ? (loaded.cached ? "cached" : "fresh") : undefined;
+  return (
     <img
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth && !state) setLoaded({ src, cached: true });
+      }}
+      className={s.foodPhoto}
+      data-loaded={state}
       src={src}
       alt={content(dish.name)}
       loading="lazy"
       decoding="async"
+      onLoad={() => setLoaded((prev) => (prev?.src === src ? prev : { src, cached: false }))}
       onError={() => setFailed(src)}
     />
   );

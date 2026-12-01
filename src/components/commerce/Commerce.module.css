@@ -1088,6 +1088,25 @@
     background-position: -200% 0;
   }
 }
+/* Dish photo still loading: the same shimmer as the menu skeleton. */
+img.foodPhoto:not([data-loaded]) {
+  background: linear-gradient(
+    110deg,
+    var(--q1-surface) 20%,
+    var(--q1-surface-raised) 40%,
+    var(--q1-surface) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+img.foodPhoto[data-loaded="fresh"] {
+  animation: photoIn 0.35s ease-out both;
+}
+@keyframes photoIn {
+  from {
+    opacity: 0;
+  }
+}
 @media (max-width: 767px) {
   .tableGrid {
     grid-template-columns: repeat(2, 1fr);
@@ -1106,7 +1125,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menuSkeleton {
+  .menuSkeleton,
+  img.foodPhoto:not([data-loaded]),
+  img.foodPhoto[data-loaded="fresh"] {
     animation: none;
   }
 }
