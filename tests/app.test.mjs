@@ -112,7 +112,7 @@ test("pickup slots after closing: nothing left today", () => {
 
 test("first booking arrival is an hour ahead, on the next open day", () => {
   const now = Date.parse("2026-12-02T12:10:00+05:00");
-  assert.equal(firstArrival(everyDay("09:00", "23:00"), "Asia/Almaty", now), "2026-12-02T13:30");
+  assert.equal(firstArrival(everyDay("09:00", "23:00"), "Asia/Almaty", now), "2026-12-02T13:15");
   const late = Date.parse("2026-12-02T22:30:00+05:00");
   assert.equal(firstArrival(everyDay("09:00", "23:00"), "Asia/Almaty", late), "2026-12-03T09:00");
   // Without a schedule: now + 1 hour, as before.

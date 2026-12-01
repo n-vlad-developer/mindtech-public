@@ -8,10 +8,10 @@ const DAYS = 7;
 
 type Schedule = Venue["opening_hours"];
 
-/** Arrival slots for one day: every 30 minutes, the last one an hour before closing. */
+/** Arrival slots for one day: every 15 minutes (as pickup), the last one an hour before closing. */
 export const arrivalSlots = (schedule: Schedule, zone: string, day: string, nowMs: number) =>
   daySlots(schedule, day, {
-    step: 30,
+    step: 15,
     beforeClose: 60,
     earliest: wallInput(nowMs + BOOKING_LEAD_MS, zone),
   });
