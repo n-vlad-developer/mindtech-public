@@ -48,7 +48,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `npx vite --port ${PORT} --strictPort --host 127.0.0.1`,
+      // --bypass-lock: Vite 8.4 refuses a second dev server per project; a local one may be running.
+      command: `npx vite --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
       url: `http://127.0.0.1:${PORT}`,
       env: { VITE_API_ORIGIN: FIXTURE_API },
       reuseExistingServer: false,

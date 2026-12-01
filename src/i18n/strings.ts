@@ -410,6 +410,19 @@ export const strings = {
     "Tell us more about what happened",
     "请详细描述发生的情况",
   ],
+  "Что-то пошло не так": ["Бірдеңе дұрыс болмады", "Something went wrong", "出了点问题"],
+  "Обновите страницу — корзина сохранится.": [
+    "Бетті жаңартыңыз — себет сақталады.",
+    "Reload the page — your cart will be kept.",
+    "请刷新页面，购物车会保留。",
+  ],
+  "Обновить страницу": ["Бетті жаңарту", "Reload page", "刷新页面"],
+  "Заведение не найдено": ["Мекеме табылмады", "Place not found", "未找到该店铺"],
+  "Ссылка устарела или в ней опечатка. Выберите заведение из каталога.": [
+    "Сілтеме ескірген немесе қате жазылған. Каталогтан мекеме таңдаңыз.",
+    "The link is outdated or has a typo. Choose a place from the catalog.",
+    "链接已失效或有误，请从目录中选择店铺。",
+  ],
   "Отправить обращение": ["Өтініш жіберу", "Send feedback", "提交反馈"],
   // Catalog, header, footer and loader (ru/kk/en of the footer, language menu and loader are
   // taken verbatim from the existing Q1 frontend, guest.mindtech.kz).

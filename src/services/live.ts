@@ -3,7 +3,8 @@ import { ApiError, guestStatusWebSocketUrl } from "./api";
 export function watchStatus<T>(
   read: (signal: AbortSignal) => Promise<T>,
   render: (data: T) => void,
-  onError: (error: unknown) => void,
+  /** Return true to stop watching (e.g. the resource does not exist). */
+  onError: (error: unknown) => boolean | void,
   terminal?: (data: T) => boolean,
   interval = 60000,
   onChanged?: () => void,
@@ -83,7 +84,10 @@ export function watchStatus<T>(
       delay = socket?.readyState === WebSocket.OPEN ? interval : fallback;
     } catch (e) {
       if (!stopped) {
-        onError(e);
+        if (onError(e) === true) {
+          stop();
+          return;
+        }
         delay =
           e instanceof ApiError && e.status === 429 ? Math.max(15000, e.retryAfter * 1000) : 30000;
       }

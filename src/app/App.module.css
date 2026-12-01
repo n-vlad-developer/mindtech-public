@@ -25,3 +25,33 @@
 .skip:focus {
   transform: none;
 }
+
+/* Crash screen (ErrorBoundary) */
+.crash {
+  display: grid;
+  place-items: center;
+  min-height: 70vh;
+}
+/* Text on top, buttons on their own row under it. */
+.crash [role="alert"] {
+  flex-wrap: wrap;
+}
+.crash [role="alert"] > :last-child {
+  flex-basis: 100%;
+}
+.crashActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crashActions a {
+  border-color: var(--q1-line-strong);
+  background: transparent;
+  color: var(--q1-text);
+}
+@media (hover: hover) {
+  .crashActions a:hover {
+    border-color: var(--q1-accent-line);
+    background: transparent;
+  }
+}

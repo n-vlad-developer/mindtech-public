@@ -16,6 +16,8 @@ export interface CommerceState {
   selectMenu: (id: number) => void;
   loading: boolean;
   error: string;
+  /** No venue with this address. */
+  notFound: boolean;
   reload: () => void;
   lines: CartLine[];
   add: (item: Item, mods: (Modifier & { qty: number })[], comment: string, qty?: number) => boolean;

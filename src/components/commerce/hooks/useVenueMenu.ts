@@ -1,6 +1,7 @@
 import type { TextKey } from "../../../i18n/strings";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "../../../i18n/locales";
+import { ApiError } from "../../../services/api";
 import { watchStatus } from "../../../services/live";
 import { getBootstrap, getMenu } from "../../../services/menu.service";
 import type { Bootstrap, Category, Item } from "../../../types/public-api";
@@ -17,6 +18,8 @@ export function useVenueMenu(slug: string, locale: Locale, onItems: (items: Item
   const [menuId, setMenuId] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(slug));
   const [error, setError] = useState<TextKey | "">("");
+  /** The API has no such venue (wrong or outdated link). */
+  const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [menuAttempt, setMenuAttempt] = useState(0);
   const loadedMenu = useRef("");
@@ -37,11 +40,16 @@ export function useVenueMenu(slug: string, locale: Locale, onItems: (items: Item
             : (data.default_menu_id ?? data.menus[0]?.id ?? null),
         );
         setError("");
+        setNotFound(false);
         setLoading(false);
       },
-      () => {
-        setError(FAILED);
+      (e) => {
         setLoading(false);
+        if (e instanceof ApiError && e.status === 404) {
+          setNotFound(true);
+          return true;
+        }
+        setError(FAILED);
       },
       undefined,
       180000,
@@ -82,5 +90,5 @@ export function useVenueMenu(slug: string, locale: Locale, onItems: (items: Item
     setMenuAttempt((n) => n + 1);
   };
 
-  return { boot, setBoot, items, categories, menuId, setMenuId, loading, error, reload };
+  return { boot, setBoot, items, categories, menuId, setMenuId, loading, error, notFound, reload };
 }

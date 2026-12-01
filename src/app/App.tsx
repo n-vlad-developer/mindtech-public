@@ -12,6 +12,7 @@ import { LanguageProvider } from "../i18n/LanguageProvider";
 import { HomePage } from "../pages/HomePage";
 import { interceptLinks, useRoute } from "./navigation";
 import { whenIdle } from "../components/commerce/lazyPanels";
+import { ErrorBoundary } from "./ErrorBoundary";
 import s from "./App.module.css";
 
 /** Motion features (variants, gestures, in-view) arrive in a separate chunk after first paint. */
@@ -76,7 +77,7 @@ function Shell() {
 }
 
 export function App() {
-  const { slug } = useRoute();
+  const { slug, panel } = useRoute();
   // The catalog shows a "continue your cart" banner for the last venue instead of
   // mounting that venue's cart (and polling its bootstrap) on the home page.
   useEffect(() => {
@@ -90,9 +91,11 @@ export function App() {
     <LanguageProvider>
       <LazyMotion features={loadMotionFeatures} strict>
         <MotionConfig reducedMotion="user">
-          <CommerceProvider key={slug} slug={slug}>
-            <Shell />
-          </CommerceProvider>
+          <ErrorBoundary resetKey={`${slug}/${panel ?? ""}`}>
+            <CommerceProvider key={slug} slug={slug}>
+              <Shell />
+            </CommerceProvider>
+          </ErrorBoundary>
         </MotionConfig>
       </LazyMotion>
     </LanguageProvider>

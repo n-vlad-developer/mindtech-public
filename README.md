@@ -123,7 +123,8 @@ tests/
   public-api.test.mjs            утилиты, деньги, время, идемпотентность заказов
   catalog.test.mjs               слоты, фильтры, пагинация, лимиты 429, полнота переводов
   fixture-server.mjs             локальный мок-сервер API на фикстурах (порт 18300)
-docs/                            запросы и обратная связь для бэкенда
+docs/                            чек-лист выпуска, запросы и обратная связь для бэкенда
+deploy/nginx.conf                пример настройки nginx (SPA, кэш, заголовки)
 ```
 
 ## Маршруты и хостинг
@@ -136,7 +137,9 @@ docs/                            запросы и обратная связь �
 
 - Netlify: `public/_redirects` → `/*  /index.html  200`
 - Vercel: `vercel.json` → `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
-- nginx: `location / { try_files $uri $uri/ /index.html; }`
+- nginx: `location / { try_files $uri $uri/ /index.html; }` — полный пример с кэшированием в `deploy/nginx.conf`
+
+Чек-лист выкладки — `docs/RELEASE_RU.md`.
 
 ## Локальное хранилище
 

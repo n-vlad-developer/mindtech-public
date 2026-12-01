@@ -16,7 +16,7 @@
     "build:staging": "tsc -b && vite build --mode staging",
     "lint:css": "stylelint \"src/**/*.css\"",
     "dev:lan": "vite --host --port 5180 --strictPort",
-    "dev:fixture": "vite --mode fixture --port 5191 --strictPort",
+    "dev:fixture": "vite --mode fixture --port 5191 --strictPort --bypass-lock",
     "mock": "node tests/fixture-server.mjs",
     "test:e2e": "playwright test --project=desktop --project=mobile",
     "test:visual": "playwright test --project=visual"

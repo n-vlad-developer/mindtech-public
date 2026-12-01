@@ -49,6 +49,17 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   const freshOwner = useRef(false);
   const availabilityAbort = useRef<AbortController | null>(null);
 
+  const { slots } = arrivalDays(schedule, zone, now);
+  const bookable = (time: string) => !slots || (slots[time.slice(0, 10)] ?? []).includes(time);
+  // While the form stays open the chosen time can get too close (bookings start an hour ahead):
+  // until tables are found it moves to the nearest time left instead of silently blocking search.
+  const arrival =
+    bookable(start) || availability
+      ? start
+      : ((slots?.[start.slice(0, 10)] ?? []).find((time) => time > start) ??
+        firstArrival(schedule, zone, now));
+  const canSearch = bookable(arrival);
+
   useEffect(() => {
     const key = readOwner(slug, "reservations");
     if (!key) return;
@@ -79,10 +90,12 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
     setBusy(true);
     setError("");
     invalidate();
+    // Tables are found for the time shown; keep it so the booking uses the same time.
+    setStart(arrival);
     const ac = new AbortController();
     availabilityAbort.current = ac;
     try {
-      setAvailability(await getAvailability(slug, arrivalRequest(start, zone), ac.signal));
+      setAvailability(await getAvailability(slug, arrivalRequest(arrival, zone), ac.signal));
     } catch (e) {
       if (!ac.signal.aborted)
         setError(e instanceof Error && e.message === "future" ? "Выберите будущее время" : FAILED);
@@ -168,9 +181,6 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
     invalidate();
   }
 
-  const { slots } = arrivalDays(schedule, zone, now);
-  const canSearch = slots ? (slots[start.slice(0, 10)] ?? []).includes(start) : true;
-
   return (
     <Modal
       title={tr(reservation ? "Моя бронь" : "Забронировать стол")}
@@ -226,7 +236,7 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
                   schedule={schedule}
                   zone={zone}
                   now={now}
-                  value={start}
+                  value={arrival}
                   onChange={(value) => {
                     setStart(value);
                     invalidate();

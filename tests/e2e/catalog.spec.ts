@@ -59,4 +59,24 @@ test.describe("Каталог", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
   });
+
+  test("несуществующее заведение: понятное сообщение, без повторных запросов", async ({ page }) => {
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/public/no-such-place/")) requests.push(r.url());
+    });
+    await page.clock.install();
+    await page.goto("/no-such-place/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Заведение не найдено" }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle("Заведение не найдено | Q1");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    const count = requests.length;
+    await page.clock.fastForward("02:00");
+    expect(requests.length).toBe(count);
+    await page.getByRole("link", { name: "Все заведения" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  });
 });

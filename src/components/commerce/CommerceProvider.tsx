@@ -92,6 +92,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     selectMenu: menu.setMenuId,
     loading: menu.loading,
     error: menu.error ? tr(menu.error) : "",
+    notFound: menu.notFound,
     reload: menu.reload,
     lines: cart.lines,
     add,

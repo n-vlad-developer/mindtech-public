@@ -12,6 +12,7 @@ import {
   Clock,
   Star,
   UtensilsCrossed,
+  Store,
 } from "lucide-react";
 import { useCommerce } from "../components/commerce/commerce-context";
 import { DishCard } from "../components/commerce/DishCard";
@@ -34,6 +35,7 @@ export function MenuPage({ query }: { query: string }) {
     selectMenu,
     loading,
     error,
+    notFound,
     reload,
     canOrder,
     order,
@@ -52,11 +54,14 @@ export function MenuPage({ query }: { query: string }) {
   useDocumentMeta({
     title: boot
       ? `${boot.venue.name} — ${tr(canOrder ? "меню и самовывоз" : "меню")} | Q1`
-      : tr("Q1 Самовывоз — заведения Караганды"),
+      : notFound
+        ? `${tr("Заведение не найдено")} | Q1`
+        : tr("Q1 Самовывоз — заведения Караганды"),
     description:
       (boot && (boot.venue.welcome_text?.[locale] || boot.venue.description)) ||
       tr("Каталог заведений Караганды. Выберите заведение и откройте его меню в Q1."),
     path: venueUrlPath,
+    noindex: notFound,
     structuredData: boot
       ? restaurantJsonLd(boot, pageUrl(venueUrlPath), cover || mediaUrl(boot.venue.logo))
       : null,
@@ -100,6 +105,20 @@ export function MenuPage({ query }: { query: string }) {
   const pending = searching ? search?.query !== query || search?.locale !== locale : loading;
   // The venue has no dishes at all, as opposed to a search or category with no matches.
   const emptyMenu = !searching && !loading && !error && items.length === 0;
+  if (!boot && notFound)
+    return (
+      <main className={`container ${s.menuPage}`} id="main">
+        <div className={s.empty}>
+          <Store />
+          <h1>{tr("Заведение не найдено")}</h1>
+          <p>{tr("Ссылка устарела или в ней опечатка. Выберите заведение из каталога.")}</p>
+          <a className={s.secondary} href="/">
+            <ArrowLeft size={16} />
+            {tr("Все заведения")}
+          </a>
+        </div>
+      </main>
+    );
   if (!boot)
     return (
       <main className={`container ${s.menuPage}`} id="main">

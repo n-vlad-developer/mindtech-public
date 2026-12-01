@@ -519,6 +519,10 @@
 .empty h2 {
   color: var(--q1-text);
 }
+/* Page-level message (venue not found): an h1 that looks like the other empty states. */
+.empty h1 {
+  font-size: 1.17em;
+}
 .pickupBox {
   display: flex;
   align-items: center;

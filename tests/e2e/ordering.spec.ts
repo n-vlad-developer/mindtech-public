@@ -207,4 +207,22 @@ test.describe("Бронь стола", () => {
     await dialog.getByRole("button", { name: "Да, отменить" }).click();
     await expect(dialog.getByRole("heading", { name: "Бронь отменена" })).toBeVisible();
   });
+
+  test("время брони не устаревает, пока окно открыто", async ({ page }) => {
+    // Wednesday 12:05: the first arrival is 13:15 (bookings start an hour ahead).
+    await page.clock.install({ time: new Date("2026-12-02T12:05:00+05:00") });
+    await openVenue(page);
+    await page.getByRole("button", { name: "Забронировать стол" }).click();
+    const dialog = page.locator("dialog[open]");
+    const chosen = dialog
+      .getByRole("group", { name: "Выберите время" })
+      .locator('[aria-pressed="true"]');
+    await expect(chosen).toHaveText("13:15");
+    await page.clock.fastForward("15:00");
+    await expect(chosen).toHaveText("13:30");
+    await expect(dialog.getByRole("button", { name: "Найти свободный стол" })).toBeEnabled();
+    await dialog.getByRole("button", { name: "Найти свободный стол" }).click();
+    await expect(dialog.getByRole("button", { name: /Стол 1/ })).toBeVisible();
+    await expect(chosen).toHaveText("13:30");
+  });
 });

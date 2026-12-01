@@ -37,12 +37,15 @@ export function useDocumentMeta({
   description,
   path,
   structuredData,
+  noindex = false,
 }: {
   title: string;
   description: string;
   /** Canonical path, e.g. "/" or "/myata/" (panels like /cart are not separate pages). */
   path: string;
   structuredData?: object | null;
+  /** Keep the page out of search results (e.g. a venue that does not exist). */
+  noindex?: boolean;
 }) {
   useEffect(() => {
     document.title = title;
@@ -55,6 +58,12 @@ export function useDocumentMeta({
     setCanonical(url);
     setMeta("property", "og:url", url);
   }, [title, description, path]);
+
+  useEffect(() => {
+    if (!noindex) return;
+    setMeta("name", "robots", "noindex");
+    return () => document.head.querySelector('meta[name="robots"]')?.remove();
+  }, [noindex]);
 
   const json = structuredData ? JSON.stringify(structuredData) : "";
   useEffect(() => {
