@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "prepare": "husky",
-    "build:staging": "tsc -b && vite build --mode staging",
+    "build:staging": "tsc -b && vite build --mode staging && node scripts/prerender.mjs staging",
     "lint:css": "stylelint \"src/**/*.css\"",
     "dev:lan": "vite --host --port 5180 --strictPort",
     "dev:fixture": "vite --mode fixture --port 5191 --strictPort --bypass-lock",

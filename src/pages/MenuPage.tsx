@@ -63,7 +63,14 @@ export function MenuPage({ query }: { query: string }) {
     path: venueUrlPath,
     noindex: notFound,
     structuredData: boot
-      ? restaurantJsonLd(boot, pageUrl(venueUrlPath), cover || mediaUrl(boot.venue.logo))
+      ? restaurantJsonLd(
+          boot,
+          pageUrl(venueUrlPath),
+          cover || mediaUrl(boot.venue.logo),
+          items.length
+            ? [{ name: boot.menus.find((m) => m.id === menuId)?.name ?? "", categories, items }]
+            : [],
+        )
       : null,
   });
   const [selected, setSelected] = useState<{ menu: number | null; id: number | null }>({

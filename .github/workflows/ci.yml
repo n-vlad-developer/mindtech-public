@@ -21,6 +21,9 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+        env:
+          # No requests to the live API from CI; the static SEO pages are made on release builds.
+          PRERENDER: "off"
 
   e2e:
     runs-on: ubuntu-latest

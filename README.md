@@ -66,6 +66,20 @@ npm run test:visual   # скриншоты ключевых экранов (Wind
   заведения добавляется JSON-LD `Restaurant` (`src/utils/structuredData.ts`): адрес, кухня, часы
   работы, рейтинг, бронь.
 - `public/robots.txt` закрывает от индексации личные страницы: `/*/cart`, `/*/order`, `/*/booking`.
+- **Статические страницы для роботов** (`scripts/prerender.mjs`, запускается в конце `npm run build`).
+  Яндекс и нейросети (ChatGPT, Claude, Perplexity) обычно не выполняют JavaScript, поэтому сборка
+  берёт данные из публичного API и пишет в `dist/`:
+  - `index.html` каталога — список заведений ссылками и JSON-LD `WebSite` + `ItemList`;
+  - `<slug>/index.html` для каждого заведения — свой заголовок, описание, обложка для превью
+    в Telegram и WhatsApp, JSON-LD `Restaurant` с полным меню и ценами (`Menu` → `MenuItem`),
+    меню текстом в `<noscript>`;
+  - `llms.txt` и `llms-full.txt` — описание сайта и меню для нейросетей (формат llmstxt.org);
+  - `sitemap.xml` и строка `Sitemap:` в `robots.txt` — только когда задан `VITE_SITE_URL`.
+
+  Разметку строит `src/seo/pages.ts` (тесты — `tests/seo.test.mjs`). Запросы только GET. Если API
+  недоступен, сборка не падает: сайт остаётся обычным SPA. `PRERENDER=off` отключает шаг (так в CI).
+  Меню меняются, поэтому сайт стоит пересобирать регулярно, например раз в сутки.
+
 - Картинка превью и иконки собираются из логотипа и шрифтов сайта: `node scripts/brand-images.mjs`.
 
 ## Тесты
@@ -116,6 +130,7 @@ src/
                                  menu, restaurants, orders (заказ/бронь), operations (идемпотентность), cartStorage
   i18n/                          языки, strings (все строки интерфейса), money, backend-dictionary
   utils/                         деньги и время (order), слоты (slots), фильтры каталога, телефон, часы работы, кухни, поиск
+  seo/pages.ts                   статические страницы, sitemap.xml и llms.txt для роботов (scripts/prerender.mjs)
   types/public-api.ts            типы публичного API
   types/restaurant.ts            модель заведения для карточек
   styles/tokens.css              дизайн-токены Q1
