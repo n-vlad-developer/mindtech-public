@@ -1,4 +1,6 @@
 import { Banknote, Check, CreditCard, Landmark } from "lucide-react";
+import halykLogo from "../../../assets/logos/halyk.svg";
+import kaspiLogo from "../../../assets/logos/kaspi.svg";
 import { useT } from "../../../i18n/strings";
 import s from "../Commerce.module.css";
 
@@ -8,9 +10,9 @@ import s from "../Commerce.module.css";
  */
 function describe(code: string) {
   const name = code.toLowerCase();
-  if (name.includes("kaspi")) return { bank: "kaspi", label: "Kaspi", mark: "K" } as const;
-  if (name.includes("halyk")) return { bank: "halyk", label: "Halyk", mark: "H" } as const;
-  return { bank: code, label: null, mark: null } as const;
+  if (name.includes("kaspi")) return { bank: "kaspi", label: "Kaspi", logo: kaspiLogo } as const;
+  if (name.includes("halyk")) return { bank: "halyk", label: "Halyk", logo: halykLogo } as const;
+  return { bank: code, label: null, logo: null } as const;
 }
 
 export function PaymentMethods({
@@ -28,7 +30,7 @@ export function PaymentMethods({
       <strong>{tr("Способ оплаты")}</strong>
       <div>
         {methods.map((code) => {
-          const { bank, label, mark } = describe(code);
+          const { bank, label, logo } = describe(code);
           const Icon = code === "cash" ? Banknote : code === "card" ? CreditCard : Landmark;
           const name =
             label ??
@@ -46,7 +48,7 @@ export function PaymentMethods({
               onClick={() => onChange(code)}
             >
               <span className={s.paymentMark} aria-hidden="true">
-                {mark ?? <Icon size={22} />}
+                {logo ? <img src={logo} alt="" width={40} height={40} /> : <Icon size={22} />}
               </span>
               <span className={s.paymentName}>{name}</span>
               <span className={s.paymentCheck} aria-hidden="true">

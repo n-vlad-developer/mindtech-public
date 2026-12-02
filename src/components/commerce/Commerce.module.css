@@ -2297,13 +2297,18 @@ img.foodPhoto[data-loaded="fresh"] {
   font-size: 23px;
   font-weight: 750;
 }
+.paymentMark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 [data-bank="kaspi"] .paymentMark {
-  background: #f2473c;
-  color: white;
+  overflow: hidden;
+  background: #f14635;
 }
 [data-bank="halyk"] .paymentMark {
-  background: #087e62;
-  color: #ffcf49;
+  padding: 5px;
+  background: #fff;
 }
 .paymentName {
   flex: 1;
