@@ -139,7 +139,8 @@ tests/
   catalog.test.mjs               слоты, фильтры, пагинация, лимиты 429, полнота переводов
   fixture-server.mjs             локальный мок-сервер API на фикстурах (порт 18300)
 docs/                            чек-лист выпуска, запросы и обратная связь для бэкенда
-deploy/nginx.conf                пример настройки nginx (SPA, кэш, заголовки)
+deploy/web.config                настройки IIS на Windows Server: SPA, кэш, заголовки (нужен URL Rewrite)
+deploy/deploy.ps1                сборка и выкладка на IIS со сменой папки сайта и откатом
 ```
 
 ## Маршруты и хостинг
@@ -148,11 +149,8 @@ deploy/nginx.conf                пример настройки nginx (SPA, к�
 (открывают соответствующую панель). Переходы идут без перезагрузки страницы через History API
 (`src/app/navigation.ts`): ссылки на тот же сайт перехватываются, «Назад» закрывает открытую панель.
 **Хостинг должен отдавать `index.html` на любой путь** (SPA-fallback),
-иначе прямая ссылка на заведение вернёт 404:
-
-- Netlify: `public/_redirects` → `/*  /index.html  200`
-- Vercel: `vercel.json` → `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
-- nginx: `location / { try_files $uri $uri/ /index.html; }` — полный пример с кэшированием в `deploy/nginx.conf`
+иначе прямая ссылка на заведение вернёт 404. Сайт размещается на Windows Server с IIS:
+`deploy/web.config` в корне сборки (нужен модуль URL Rewrite 2.1), выкладка — `deploy/deploy.ps1`.
 
 Чек-лист выкладки — `docs/RELEASE_RU.md`.
 
