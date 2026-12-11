@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { TextKey } from "../../i18n/strings";
 import type {
   Bootstrap,
   CartLine,
@@ -35,6 +36,14 @@ export interface CommerceState {
   openBooking: () => void;
   openOrder: () => void;
   order: PickupOrder | null;
+  /** The guest's order at another venue (the last one ordered from), live on every page. */
+  elsewhere: {
+    slug: string;
+    order: PickupOrder | null;
+    error: TextKey | "";
+    refresh: () => void;
+    setOrder: (order: PickupOrder | null) => void;
+  };
   /** The guest's reservation here (any status), live while the venue page is open. */
   reservation: Reservation | null;
 }

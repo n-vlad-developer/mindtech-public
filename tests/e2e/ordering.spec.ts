@@ -167,6 +167,41 @@ test.describe("Самовывоз", () => {
     ).toBeVisible();
   });
 
+  test("заказ виден в шапке каталога и открывается там же", async ({ page }) => {
+    await page.route("**/api/guest/public/q1-demo/pickup/current/", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...pickupCurrent,
+          status: "accepted",
+          pickup_at: new Date(Date.now() + 30 * 3600000).toISOString(),
+        }),
+      }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("mindtech.pickup.v1:http://127.0.0.1:18300:q1-demo", "a".repeat(64)),
+    );
+    // Seen once at the venue, the order follows the guest to the catalog.
+    await openVenue(page);
+    const button = page
+      .locator("header")
+      .getByRole("button", { name: "Заказ #1 · Demo Kitchen · Принят в работу" });
+    await expect(button).toBeVisible();
+    await page.goto("/");
+    await expect(button).toBeVisible();
+
+    // It opens over the catalog: the address stays, the venue is one click away.
+    await button.click();
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog.getByRole("heading", { name: "Принят в работу" })).toBeVisible();
+    await expect(dialog.getByText("#1 · Demo Kitchen")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await dialog.getByRole("button", { name: "Открыть меню «Demo Kitchen»" }).click();
+    await expect(page).toHaveURL(/\/q1-demo\/$/);
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  });
+
   test("409 при создании заказа: понятное сообщение", async ({ page }) => {
     await page.route("**/api/guest/public/q1-demo/pickup/", (route) =>
       route.request().method() === "POST"

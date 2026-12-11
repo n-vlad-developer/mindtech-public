@@ -127,6 +127,7 @@ export function Toaster() {
               className={s.toast}
               data-tone={item.tone}
               data-image={image ? "" : undefined}
+              data-action={item.action ? "" : undefined}
               data-leaving={item.leaving ? "" : undefined}
               style={{ "--toast-life": `${life}ms` } as CSSProperties}
               onPointerEnter={(event) => event.pointerType === "mouse" && pause(item.id)}

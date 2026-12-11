@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { Check, Clock, ShoppingBag, MapPin, ArrowUpRight, CreditCard, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Clock,
+  CreditCard,
+  MapPin,
+  ShoppingBag,
+  XCircle,
+} from "lucide-react";
+import { navigate, venuePath } from "../../app/navigation";
 import { useNow } from "../../hooks/useNow";
 import { useI18n } from "../../i18n/context";
 import { useContent, useT, type TextKey } from "../../i18n/strings";
@@ -11,16 +21,29 @@ import { pickupCancellable, safeLink } from "../../utils/order";
 import type { PickupOrder } from "../../types/public-api";
 import { Modal } from "./Modal";
 import { ConfirmBox } from "./ConfirmBox";
-import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
 
+/** The venue of the order, from the venue page or (for an order elsewhere) from the catalog. */
+export interface OrderVenue {
+  name: string;
+  timezone: string;
+  address?: string;
+}
+
 export function OrderPanel({
+  slug,
+  venue,
+  elsewhere = false,
   order,
   error,
   refresh,
   update,
   close,
 }: {
+  slug: string;
+  venue: OrderVenue;
+  /** Opened outside the venue page (catalog, another venue): offer a way to the venue. */
+  elsewhere?: boolean;
   order: PickupOrder | null;
   error: TextKey | "";
   refresh: () => void;
@@ -31,7 +54,6 @@ export function OrderPanel({
   const content = useContent();
   const { locale } = useI18n();
   const money = useMoney();
-  const { slug, boot } = useCommerce();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -74,7 +96,7 @@ export function OrderPanel({
     ? new Intl.DateTimeFormat(locale, {
         dateStyle: "medium",
         timeStyle: "short",
-        timeZone: boot?.pickup.timezone || "Asia/Almaty",
+        timeZone: venue.timezone,
       }).format(new Date(order.pickup_at))
     : "";
   const payment = safeLink(order?.payment_url);
@@ -98,7 +120,7 @@ export function OrderPanel({
                 {order.status === "collected" ? <Check size={32} /> : <ShoppingBag size={32} />}
               </div>
               <span className={s.eyebrow}>
-                #{order.order.id} · {boot?.venue.name}
+                #{order.order.id} · {venue.name}
               </span>
               <h2>{tr(statuses[order.status] || "Ожидает подтверждения")}</h2>
               {order.status === "submitted" && <p>{tr("Заведение подтвердит ваш заказ")}</p>}
@@ -122,15 +144,25 @@ export function OrderPanel({
               <div>
                 <strong>{date}</strong>
                 <p>
-                  {tr("Время по часовому поясу заведения")}: {boot?.pickup.timezone}
+                  {tr("Время по часовому поясу заведения")}: {venue.timezone}
                 </p>
               </div>
             </div>
-            {boot?.venue.address && (
+            {venue.address && (
               <p className={s.addressLine}>
                 <MapPin size={16} />
-                {boot.venue.address}
+                {venue.address}
               </p>
+            )}
+            {elsewhere && (
+              <button
+                type="button"
+                className={s.venueLink}
+                onClick={() => navigate(venuePath(slug))}
+              >
+                {tr("Открыть меню «{venue}»", { venue: venue.name })}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
             )}
             {order.kitchen_confirmed && <p className={s.saving}>{tr("Кухня подтвердила заказ")}</p>}
             <section className={s.orderItems}>

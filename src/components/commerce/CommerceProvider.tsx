@@ -1,5 +1,6 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { closePanel, openPanel, switchPanel, useRoute } from "../../app/navigation";
+import { useSavedVenue } from "../../hooks/useSavedVenue";
 import { useI18n } from "../../i18n/context";
 import { useContent, useT } from "../../i18n/strings";
 import type { Item, Modifier } from "../../types/public-api";
@@ -28,6 +29,10 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const cart = useCart(slug);
   const menu = useVenueMenu(slug, locale, cart.syncItems);
   const current = useCurrentOrder(slug);
+  // An order at another venue stays live too: the header shows it on the catalog and on
+  // other venues, and its status notices arrive wherever the guest is.
+  const savedOrder = useSavedVenue("order");
+  const elsewhere = useCurrentOrder(savedOrder !== slug ? savedOrder : "");
   const booking = useCurrentReservation(slug);
   const { boot } = menu;
 
@@ -126,6 +131,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     openBooking: () => openPanel(slug, "booking"),
     openOrder: () => openPanel(slug, "order"),
     order: current.order,
+    elsewhere,
     reservation: booking.reservation,
   };
 
@@ -142,6 +148,12 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
         )}
         {panel === "order" && (
           <LazyOrderPanel
+            slug={slug}
+            venue={{
+              name: boot?.venue.name || "",
+              timezone: boot?.pickup.timezone || "Asia/Almaty",
+              address: boot?.venue.address,
+            }}
             order={current.order}
             error={current.error}
             refresh={current.refresh}

@@ -1,3 +1,4 @@
+import { forgetVenue, rememberOrder } from "../../../hooks/useSavedVenue";
 import type { TextKey } from "../../../i18n/strings";
 import { useEffect, useRef, useState } from "react";
 import { watchStatus } from "../../../services/live";
@@ -39,9 +40,17 @@ function announce(before: Seen, next: PickupOrder) {
     });
 }
 
-/** The guest's current pickup order at this venue, live until it is collected or cancelled. */
+/**
+ * The guest's latest pickup order at a venue, live until it is collected or cancelled. Runs
+ * for the open venue and, from the provider, for the venue of an order placed elsewhere.
+ */
 export function useCurrentOrder(slug: string) {
-  const [order, setOrderState] = useState<PickupOrder | null>(null);
+  // Tagged with its venue: when the watched venue changes, the old order is not shown for it.
+  const [state, setState] = useState<{ slug: string; order: PickupOrder | null }>({
+    slug,
+    order: null,
+  });
+  const order = state.slug === slug ? state.order : null;
   const [error, setError] = useState<TextKey | "">("");
   const [attempt, setAttempt] = useState(0);
   const seen = useRef<Seen | null>(null);
@@ -49,13 +58,16 @@ export function useCurrentOrder(slug: string) {
   /** Shows an order the guest just placed or cancelled (no notice for it). */
   function setOrder(next: PickupOrder | null) {
     seen.current = next ? seenOf(next) : null;
-    setOrderState(next);
+    setState({ slug, order: next });
+    if (!slug) return;
+    if (next) rememberOrder(slug, !pickupTerminal(next.status));
+    else forgetVenue("order", slug);
   }
 
   useEffect(() => {
     if (!slug) return;
     const key = readOwner(slug, "pickup");
-    if (!key) return;
+    if (!key) return forgetVenue("order", slug);
     return watchStatus(
       (signal) => getCurrentPickup(slug, key, signal),
       (data) => {
@@ -68,6 +80,8 @@ export function useCurrentOrder(slug: string) {
       () => setError("Обновление недоступно. Показано последнее состояние."),
       (data) => "missing" in data || pickupTerminal(data.status),
     );
+    // setOrder() only touches state and storage for this slug.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, attempt]);
-  return { order, setOrder, error, refresh: () => setAttempt((n) => n + 1) };
+  return { slug, order, setOrder, error, refresh: () => setAttempt((n) => n + 1) };
 }

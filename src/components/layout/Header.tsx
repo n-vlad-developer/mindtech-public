@@ -1,14 +1,17 @@
 import { API_ENVS, readApiEnv } from "../../config/apiEnv";
-import { useSavedBooking } from "../../hooks/useSavedBooking";
-import { reservationTerminal, totals } from "../../utils/order";
+import { Suspense, useState } from "react";
+import { useSavedVenue } from "../../hooks/useSavedVenue";
+import { useI18n } from "../../i18n/context";
+import { pickupTerminal, reservationTerminal, totals } from "../../utils/order";
 import { readSavedCart } from "../../services/cartStorage";
 import type { Restaurant } from "../../types/restaurant";
-import { useT } from "../../i18n/strings";
+import { useT, type TextKey } from "../../i18n/strings";
 import { useMoney } from "../../i18n/money";
 import { m } from "motion/react";
 import { ShoppingBag, CalendarDays } from "lucide-react";
 import { useCommerce } from "../commerce/commerce-context";
-import { navigate, venuePath } from "../../app/navigation";
+import { LazyOrderPanel } from "../commerce/lazyPanels";
+import { navigate, useRoute, venuePath } from "../../app/navigation";
 
 import { LanguageSelect } from "../ui/LanguageSelect";
 import { BrandLogo } from "../ui/BrandLogo";
@@ -24,9 +27,17 @@ interface HeaderProps {
 }
 /** Test backend chosen with the hidden footer switch: marked in the sticky header on every page. */
 const sandbox = readApiEnv() === "sandbox";
+const ORDER_STATUS: Record<string, TextKey> = {
+  submitted: "Заказ отправлен",
+  accepted: "Принят в работу",
+  collected: "Заказ получен",
+  cancelled: "Отменён",
+};
 export function Header({ ready, query, onQueryChange, searchMode, venues }: HeaderProps) {
   const tr = useT();
+  const { l } = useI18n();
   const money = useMoney();
+  const route = useRoute();
   const {
     count,
     total,
@@ -41,20 +52,42 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
     slug,
     boot,
     reservation,
+    elsewhere,
   } = useCommerce();
-  const savedBooking = useSavedBooking();
+  const savedBooking = useSavedVenue("booking");
   // A reservation here comes first, then one at another venue, then booking a table here.
   const activeHere = Boolean(reservation && !reservationTerminal(reservation.status));
-  const elsewhere = savedBooking && savedBooking !== slug ? savedBooking : "";
+  const bookedElsewhere = savedBooking && savedBooking !== slug ? savedBooking : "";
   const canBookHere = Boolean(slug && (boot?.features.reservations_enabled || reservation));
   const booking = activeHere
     ? { mine: true, open: openBooking }
-    : elsewhere
-      ? { mine: true, open: () => navigate(venuePath(elsewhere, "booking")) }
+    : bookedElsewhere
+      ? { mine: true, open: () => navigate(venuePath(bookedElsewhere, "booking")) }
       : canBookHere
         ? { mine: false, open: openBooking }
         : null;
   const bookingLabel = tr(booking?.mine ? "Моя бронь" : "Забронировать стол");
+
+  // The order: the one here, unless it is finished and another venue has one in progress.
+  // An order elsewhere opens right here (over the catalog or this venue), without leaving.
+  const there = elsewhere.order;
+  const hereFirst =
+    order && (!pickupTerminal(order.status) || !there || pickupTerminal(there.status));
+  const shown = hereFirst ? order : there;
+  const shownVenue = hereFirst
+    ? boot?.venue.name || ""
+    : venues?.find((v) => v.slug === elsewhere.slug)?.name || "";
+  const orderActive = Boolean(shown && !pickupTerminal(shown.status));
+  const orderStatus = shown ? tr(ORDER_STATUS[shown.status] || "Ожидает подтверждения") : "";
+  const orderLabel = shown
+    ? [tr("Заказ #{id}", { id: shown.order.id }), shownVenue, orderStatus]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  // Open for this page only: any navigation (Back included) closes it.
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const thereOpen = openedAt === route.key && Boolean(elsewhere.slug);
+  const thereVenue = venues?.find((v) => v.slug === elsewhere.slug);
 
   // Outside a venue (the catalog) the cart filled at a venue stays in reach until it is empty.
   const kept = slug ? null : readSavedCart();
@@ -144,14 +177,45 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
               <span className={s.accountLabel}>{bookingLabel}</span>
             </button>
           )}
-          {order && (
-            <button className={s.account} onClick={openOrder} aria-label={tr("Мои заказы")}>
-              <ShoppingBag size={19} />
-              <span>#{order.order.id}</span>
+          {shown && (
+            <button
+              className={`${s.account} ${s.order}`}
+              data-mine={orderActive ? "" : undefined}
+              data-status={shown.status}
+              onClick={hereFirst ? openOrder : () => setOpenedAt(route.key)}
+              aria-label={orderLabel}
+              title={orderLabel}
+            >
+              <span className={s.orderIcon} aria-hidden="true">
+                <ShoppingBag size={19} />
+                <i className={s.dot} />
+              </span>
+              <span className={s.orderText}>
+                <b>{tr("Заказ #{id}", { id: shown.order.id })}</b>
+                <small>{orderStatus}</small>
+              </span>
             </button>
           )}
         </div>
       </div>
+      {thereOpen && (
+        <Suspense fallback={null}>
+          <LazyOrderPanel
+            slug={elsewhere.slug}
+            venue={{
+              name: thereVenue?.name || elsewhere.slug,
+              timezone: thereVenue?.timezone || "Asia/Almaty",
+              address: l(thereVenue?.address) || undefined,
+            }}
+            elsewhere
+            order={there}
+            error={elsewhere.error}
+            refresh={elsewhere.refresh}
+            update={elsewhere.setOrder}
+            close={() => setOpenedAt(null)}
+          />
+        </Suspense>
+      )}
     </m.header>
   );
 }

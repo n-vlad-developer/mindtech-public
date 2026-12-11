@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { forgetBooking, saveBooking } from "../../../hooks/useSavedBooking";
+import { forgetVenue, saveVenue } from "../../../hooks/useSavedVenue";
 import type { TextKey } from "../../../i18n/strings";
 import { watchStatus } from "../../../services/live";
 import { readOwner } from "../../../services/operations";
@@ -46,15 +46,15 @@ export function useCurrentReservation(slug: string) {
     seen.current = next ? { id: next.id, status: next.status } : null;
     setReservation(next);
     if (!slug) return;
-    if (next && !reservationTerminal(next.status)) saveBooking(slug);
-    else forgetBooking(slug);
+    if (next && !reservationTerminal(next.status)) saveVenue("booking", slug);
+    else forgetVenue("booking", slug);
   }
 
   useEffect(() => {
     if (!slug) return;
     const key = readOwner(slug, "reservations");
     // Without a key nothing was restored (the initial state already says so).
-    if (!key) return forgetBooking(slug);
+    if (!key) return forgetVenue("booking", slug);
     return watchStatus(
       (signal) => getCurrentReservation(slug, key, signal),
       (data) => {

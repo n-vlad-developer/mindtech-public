@@ -327,6 +327,35 @@
   }
 }
 
+/* Narrow phones: the button goes under the text, which keeps the full width. */
+@media (max-width: 480px) {
+  .toast[data-action] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+  .toast[data-action] .icon {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .toast[data-action] .body {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .toast[data-action] .close {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .toast[data-action] .action {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    justify-self: start;
+    min-height: 34px;
+    padding: 7px 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast,
   .toast[data-leaving],

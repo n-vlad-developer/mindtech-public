@@ -13,6 +13,8 @@ const NOW = new Date("2026-12-02T12:00:00+05:00");
 
 async function ready(page: Page) {
   await page.evaluate(() => document.fonts.ready);
+  // Notices are timed and float over everything; they have their own e2e checks.
+  await page.addStyleTag({ content: "[popover] { display: none !important; }" });
   await page.mouse.move(0, 0);
 }
 
