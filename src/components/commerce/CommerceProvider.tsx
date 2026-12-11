@@ -115,7 +115,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
     change: cart.change,
     clear: () => {
       cart.clear();
-      toast.info("Корзина очищена", { key: "cart" });
+      toast.neutral("Корзина очищена", { key: "cart" });
     },
     count: cart.count,
     ...amounts,

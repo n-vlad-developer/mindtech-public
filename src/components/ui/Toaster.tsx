@@ -1,10 +1,11 @@
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Info, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useT } from "../../i18n/strings";
 import { DIALOG_OPENED, subscribeToasts, type ToastItem } from "../../services/toast";
 import s from "./Toaster.module.css";
 
-const LIFETIME = { success: 4500, info: 5500, error: 8000 };
+const LIFETIME = { success: 4500, info: 5500, neutral: 4500, error: 8000 };
+const ICONS = { success: CircleCheck, info: Info, neutral: CircleX, error: CircleAlert };
 const MAX = 3;
 const LEAVE_MS = 240;
 
@@ -117,8 +118,7 @@ export function Toaster() {
         data-inline={supportsPopover() ? undefined : ""}
       >
         {items.map((item) => {
-          const Icon =
-            item.tone === "error" ? CircleAlert : item.tone === "info" ? Info : CircleCheck;
+          const Icon = ICONS[item.tone];
           const life = item.duration ?? LIFETIME[item.tone];
           const image = item.image && !broken.includes(item.id) ? item.image : "";
           return (
@@ -145,7 +145,7 @@ export function Toaster() {
                     </span>
                   </>
                 ) : (
-                  <Icon size={20} strokeWidth={2.2} />
+                  <Icon size={21} strokeWidth={2.2} />
                 )}
               </span>
               <div className={s.body}>

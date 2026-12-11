@@ -171,7 +171,7 @@ export function BookingPanel({
     setBusy(true);
     try {
       booking.update(await cancelReservation(slug, readOwner(slug, "reservations")));
-      toast("Бронь отменена");
+      toast.neutral("Бронь отменена", { text: "Можно забронировать стол снова в любое время." });
     } catch {
       setError(FAILED);
       toast.error("Не удалось отменить бронь", {

@@ -56,7 +56,10 @@ export function OrderPanel({
     try {
       update(await cancelPickup(slug, readOwner(slug, "pickup"), order.order.id));
       setConfirm(false);
-      toast("Заказ #{id} отменён", { params: { id: order.order.id } });
+      toast.neutral("Заказ #{id} отменён", {
+        params: { id: order.order.id },
+        text: "Можно оформить новый заказ в любое время.",
+      });
     } catch {
       setFailure(true);
       toast.error("Не удалось отменить заказ", {

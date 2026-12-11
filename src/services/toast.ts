@@ -9,7 +9,8 @@ import type { TextKey, TextParams } from "../i18n/strings";
  * Notices travel as a window event, not through a subscriber list in this module: after a
  * hot reload the module is created again and an old subscription would stop receiving them.
  */
-export type ToastTone = "success" | "error" | "info";
+/** neutral: something the guest did themselves and that is not a success, e.g. a cancellation. */
+export type ToastTone = "success" | "error" | "info" | "neutral";
 
 export interface ToastOptions {
   text?: TextKey;
@@ -46,6 +47,7 @@ export const toast = Object.assign(
   {
     error: (title: TextKey, options?: ToastOptions) => emit("error", title, options),
     info: (title: TextKey, options?: ToastOptions) => emit("info", title, options),
+    neutral: (title: TextKey, options?: ToastOptions) => emit("neutral", title, options),
   },
 );
 

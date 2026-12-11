@@ -27,37 +27,64 @@
   display: none;
 }
 
+/* Each tone sets one colour (as RGB channels) that the glow, icon, edge and timer share. */
 .toast {
+  --tone: 202 226 19;
+  --tone-ink: #1b1f07;
+  --tone-from: #dcf046;
+  --tone-to: #b4cc08;
+
   position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 14px 12px 17px 14px;
+  padding: 14px 12px 16px 14px;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 20px;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgb(202 226 19 / 0.1), transparent 55%),
-    rgb(24 27 22 / 0.95);
+    radial-gradient(70% 150% at 0% 50%, rgb(var(--tone) / 0.17), transparent 70%),
+    linear-gradient(180deg, rgb(34 38 31 / 0.97), rgb(20 23 18 / 0.97));
   box-shadow:
-    0 18px 48px rgb(0 0 0 / 0.55),
-    0 2px 8px rgb(0 0 0 / 0.3),
-    inset 0 1px 0 rgb(255 255 255 / 0.05);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
+    0 26px 60px -14px rgb(0 0 0 / 0.75),
+    0 4px 14px rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   pointer-events: auto;
-  animation: toastIn 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: toastIn 0.48s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .toast[data-tone="error"] {
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(255 110 120 / 0.12), transparent 55%),
-    rgb(24 27 22 / 0.95);
+  --tone: 255 95 82;
+  --tone-ink: #fff;
+  --tone-from: #ff7a6e;
+  --tone-to: #e8443a;
 }
 .toast[data-tone="info"] {
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(2 143 252 / 0.13), transparent 55%),
-    rgb(24 27 22 / 0.95);
+  --tone: 64 168 255;
+  --tone-ink: #fff;
+  --tone-from: #5cb6ff;
+  --tone-to: #0a86f0;
+}
+.toast[data-tone="neutral"] {
+  --tone: 214 220 208;
+  --tone-ink: #e9ece5;
+  --tone-from: #3a4036;
+  --tone-to: #2a2f27;
+}
+
+/* A thin lit edge along the top, in the tone's colour. */
+.toast::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 22px;
+  left: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--tone) / 0.6), transparent);
+  pointer-events: none;
 }
 .toast[data-leaving] {
   animation: toastOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
@@ -67,36 +94,36 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-}
-.toast[data-tone="success"] .icon {
-  background: linear-gradient(145deg, #d7ec3a, #b9d10c);
-  color: #1b1f07;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--tone-from), var(--tone-to));
+  color: var(--tone-ink);
   box-shadow:
-    0 6px 16px rgb(202 226 19 / 0.3),
-    inset 0 1px 0 rgb(255 255 255 / 0.45);
+    0 0 0 5px rgb(var(--tone) / 0.09),
+    0 8px 22px rgb(var(--tone) / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  animation: iconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s both;
 }
-.toast[data-tone="error"] .icon {
-  background: linear-gradient(145deg, #ff7a84, #e5404c);
-  color: #fff;
-  box-shadow: 0 6px 16px rgb(229 64 76 / 0.32);
-}
-.toast[data-tone="info"] .icon {
-  background: linear-gradient(145deg, #4fb0ff, #028ffc);
-  color: #fff;
-  box-shadow: 0 6px 16px rgb(2 143 252 / 0.32);
+.toast[data-tone="neutral"] .icon {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 0.04),
+    0 8px 22px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
 /* A picture (the dish just added) with a small tone badge in its corner. */
 .toast[data-image] .icon {
   position: relative;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 15px;
   background: #20241b;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 8px 22px rgb(0 0 0 / 0.45);
 }
 .icon img {
   width: 100%;
@@ -106,27 +133,17 @@
 }
 .badge {
   position: absolute;
-  right: -5px;
-  bottom: -5px;
+  right: -6px;
+  bottom: -6px;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid rgb(24 27 22);
+  width: 23px;
+  height: 23px;
+  border: 2px solid rgb(28 32 26);
   border-radius: 50%;
-  background: var(--q1-accent);
-  color: var(--q1-accent-ink);
-}
-.toast[data-tone="error"] .badge {
-  background: #e5404c;
-  color: #fff;
-}
-.toast[data-tone="info"] .badge {
-  background: #028ffc;
-  color: #fff;
-}
-.toast[data-image] .timer {
-  left: 80px;
+  background: linear-gradient(145deg, var(--tone-from), var(--tone-to));
+  color: var(--tone-ink);
+  box-shadow: 0 3px 10px rgb(var(--tone) / 0.4);
 }
 
 .action {
@@ -162,9 +179,10 @@
   min-width: 0;
 }
 .body strong {
-  font-size: 14.5px;
+  color: #f6f8f1;
+  font-size: 15px;
   font-weight: 750;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -212,31 +230,27 @@
   }
 }
 
-/* How long the notice stays. */
+/* How long the notice stays: a glowing line along the bottom edge. */
 .timer {
   position: absolute;
-  right: 14px;
-  bottom: 7px;
-  left: 70px;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: rgb(255 255 255 / 0.07);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: rgb(255 255 255 / 0.05);
 }
 .timer::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: var(--q1-accent);
+  background: linear-gradient(90deg, rgb(var(--tone) / 0.25), rgb(var(--tone)));
+  box-shadow: 0 0 10px rgb(var(--tone) / 0.7);
   transform-origin: left center;
   animation: toastTimer var(--toast-life, 4500ms) linear forwards;
 }
-.toast[data-tone="error"] .timer::after {
-  background: #e5404c;
-}
-.toast[data-tone="info"] .timer::after {
-  background: #028ffc;
+.toast[data-tone="neutral"] .timer::after {
+  background: linear-gradient(90deg, rgb(var(--tone) / 0.15), rgb(var(--tone) / 0.7));
+  box-shadow: none;
 }
 .toast:hover .timer::after {
   animation-play-state: paused;
@@ -247,10 +261,16 @@
     transform: scaleX(0);
   }
 }
+@keyframes iconPop {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-12deg);
+  }
+}
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(18px) scale(0.95);
   }
 }
 @keyframes toastOut {
@@ -278,24 +298,26 @@
   @keyframes toastIn {
     from {
       opacity: 0;
-      transform: translateY(-16px) scale(0.96);
+      transform: translateY(-18px) scale(0.95);
     }
   }
   .toast {
     gap: 12px;
-    padding: 12px 10px 15px 12px;
-    border-radius: 16px;
+    padding: 12px 10px 14px 12px;
+    border-radius: 18px;
   }
   .icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
   }
-  .timer {
-    left: 62px;
+  .toast[data-image] .icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
   }
-  .toast[data-image] .timer {
-    left: 76px;
+  .body strong {
+    font-size: 14.5px;
   }
   @keyframes toastOut {
     to {
@@ -307,7 +329,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .toast,
-  .toast[data-leaving] {
+  .toast[data-leaving],
+  .icon {
     animation-duration: 0.01s;
   }
 }
