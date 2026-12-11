@@ -1,12 +1,17 @@
+import { API_ENVS, readApiEnv } from "./apiEnv";
+
 /** Public frontend settings. */
 export const appConfig = {
   /**
    * Restaurant backend origin from VITE_API_ORIGIN (.env.development, .env.production,
    * .env.staging). Without it: dev uses the test backend, builds use the live backend.
+   * The hidden sandbox switch in the footer (see apiEnv.ts) overrides it with the test backend.
    */
   apiBaseUrl:
-    import.meta.env.VITE_API_ORIGIN ||
-    (import.meta.env.DEV ? "https://test.mindtech.kz" : "https://api.mindtech.kz"),
+    readApiEnv() === "sandbox"
+      ? API_ENVS.sandbox.origin
+      : import.meta.env.VITE_API_ORIGIN ||
+        (import.meta.env.DEV ? API_ENVS.sandbox.origin : API_ENVS.production.origin),
   /** Splash is shown once per browser session (back navigation from Q1 skips it). */
   splashSessionKey: "q1-pickup:splash-shown",
   /**

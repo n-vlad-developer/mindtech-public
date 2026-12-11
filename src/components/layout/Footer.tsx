@@ -1,6 +1,8 @@
 import { ArrowUpRight, FileText, Mail } from "lucide-react";
+import { useRef } from "react";
 import mindtechLogo from "../../assets/logos/mindtech-logo.svg";
 import { mindtechLinks } from "../../config/app.config";
+import { API_ENVS, readApiEnv, switchApiEnv } from "../../config/apiEnv";
 import { useT } from "../../i18n/strings";
 import s from "./Footer.module.css";
 
@@ -23,12 +25,28 @@ function InstagramIcon() {
   );
 }
 
+// Hidden live <-> sandbox switch, as in the dashboard: ten taps in a row on the attribution
+// line. A pause longer than TAP_GAP starts the count again.
+const TAPS = 10;
+const TAP_GAP = 450;
+const apiEnv = readApiEnv();
+
 /**
  * MindTech product footer — replicates the footer of guest.mindtech.kz
  * (structure, sizes, grey-blue palette and original blue MindTech mark).
  */
 export function Footer() {
   const tr = useT();
+  const taps = useRef({ count: 0, at: 0 });
+  function secretTap() {
+    const now = performance.now();
+    const state = taps.current;
+    state.count = now - state.at <= TAP_GAP ? state.count + 1 : 1;
+    state.at = now;
+    if (state.count < TAPS) return;
+    state.count = 0;
+    switchApiEnv(apiEnv === "sandbox" ? "production" : "sandbox");
+  }
   return (
     <footer className={s.footer}>
       <div className={s.inner}>
@@ -42,8 +60,14 @@ export function Footer() {
           <img src={mindtechLogo} alt="" width={40} height={40} loading="lazy" decoding="async" />
           <span className={s.wordmark}>MindTech</span>
         </a>
-        <p className={s.attribution} lang="en">
-          Q1 · Engineered by MindTech
+        <p
+          className={apiEnv === "sandbox" ? `${s.attribution} ${s.sandbox}` : s.attribution}
+          lang="en"
+          onClick={secretTap}
+        >
+          {apiEnv === "sandbox"
+            ? `Q1 · ${API_ENVS.sandbox.label} · ${API_ENVS.sandbox.host}`
+            : "Q1 · Engineered by MindTech"}
         </p>
         <div className={s.links}>
           <a href={mindtechLinks.documents} target="_blank" rel="noopener noreferrer">

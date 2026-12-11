@@ -47,6 +47,14 @@
   line-height: 1.5;
   letter-spacing: 0.06em;
   color: var(--mt-footer-sub);
+  /* Hidden sandbox switch: quick taps must not select text or zoom on iOS. */
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.attribution.sandbox {
+  color: var(--q1-sandbox);
 }
 
 .links {

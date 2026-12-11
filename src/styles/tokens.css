@@ -15,6 +15,10 @@
   --mt-blue: #028ffc;
   --mt-link-hover: var(--q1-accent);
 
+  /* Sandbox mode marker (test backend) */
+  --q1-sandbox: #ff9f43;
+  --q1-sandbox-soft: rgb(255 159 67 / 0.14);
+
   /* Surfaces — Q1 landing root #080908, feature cards #12140f */
   --q1-bg: #080908;
   --q1-bg-deep: #050505;

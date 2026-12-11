@@ -1,4 +1,5 @@
 import { appConfig } from "../../config/app.config";
+import { API_ENVS, readApiEnv } from "../../config/apiEnv";
 import { readOwner } from "../../services/operations";
 import { useT } from "../../i18n/strings";
 import { useMoney } from "../../i18n/money";
@@ -18,6 +19,8 @@ interface HeaderProps {
   onQueryChange: (value: string) => void;
   searchMode: "venues" | "dishes";
 }
+/** Test backend chosen with the hidden footer switch: marked in the sticky header on every page. */
+const sandbox = readApiEnv() === "sandbox";
 const bookingVenueKey = "q1:booking-venue:" + appConfig.apiBaseUrl;
 function readBookingVenue(): string {
   try {
@@ -58,6 +61,11 @@ export function Header({ ready, query, onQueryChange, searchMode }: HeaderProps)
       animate={ready ? { opacity: 1, y: 0 } : undefined}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
+      {sandbox && (
+        <div className={s.sandbox} role="status">
+          {tr("Тестовый режим")} · {API_ENVS.sandbox.host}
+        </div>
+      )}
       <div className={s.inner}>
         <a
           className={s.brand}
