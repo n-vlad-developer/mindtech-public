@@ -187,3 +187,23 @@ test("restaurant JSON-LD carries only provided fields", async () => {
   boot.venue.review_rating = { average: null, count: 0, min_stars: 4, max_stars: 5 };
   assert.equal("aggregateRating" in restaurantJsonLd(boot, "u", ""), false);
 });
+
+test("pickup slots follow the venue settings: lead time, step and days ahead", () => {
+  const now = Date.parse("2026-12-02T12:05:00+05:00");
+  const data = boot(everyDay("09:00", "22:00"));
+  data.pickup = { ...data.pickup, min_lead_minutes: 20, slot_minutes: 30, days_ahead: 4 };
+  const days = pickupSlotDays(data, now);
+  assert.deepEqual(
+    days.map((d) => d.date),
+    ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"],
+  );
+  assert.equal(days[0].slots[0], "2026-12-02T12:30"); // 12:05 + 20 min, next half hour
+  assert.equal(days[1].slots[1], "2026-12-03T09:30");
+  // "0 days ahead" is today only; nonsense values fall back to today + tomorrow, 15 min.
+  data.pickup.days_ahead = 0;
+  assert.equal(pickupSlotDays(data, now).length, 1);
+  data.pickup = { timezone: "Asia/Almaty", days_ahead: -3, slot_minutes: 0, min_lead_minutes: "x" };
+  const fallback = pickupSlotDays(data, now);
+  assert.equal(fallback.length, 2);
+  assert.equal(fallback[0].slots[0], "2026-12-02T12:45");
+});

@@ -1,24 +1,20 @@
 import { CalendarDays } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { appConfig } from "../../../config/app.config";
 import { useNow } from "../../../hooks/useNow";
 import { useT, type TextKey } from "../../../i18n/strings";
 import { ApiError } from "../../../services/api";
-import { watchStatus } from "../../../services/live";
 import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
-import {
-  cancelReservation,
-  getAvailability,
-  getCurrentReservation,
-} from "../../../services/orders.service";
+import { cancelReservation, getAvailability } from "../../../services/orders.service";
+import { toast } from "../../../services/toast";
 import type { Availability, Bootstrap, Reservation } from "../../../types/public-api";
-import { arrivalRequest, reservationTerminal, validPhone } from "../../../utils/order";
+import { arrivalRequest, validPhone } from "../../../utils/order";
 import { venueCover } from "../../../utils/venueCover";
 import { Consent, ContactFields } from "../CheckoutFields";
 import { Modal } from "../Modal";
 import { ArrivalPicker } from "./ArrivalPicker";
 import { arrivalDays, firstArrival } from "./arrival";
 import { GuestsField } from "./GuestsField";
+import type { useCurrentReservation } from "../hooks/useCurrentReservation";
 import { ReservationReceipt } from "./ReservationReceipt";
 import { TablePicker } from "./TablePicker";
 import s from "../Commerce.module.css";
@@ -31,7 +27,16 @@ function revealBelow(element: HTMLElement | null) {
   element?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
 }
 
-export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => void }) {
+export function BookingPanel({
+  boot,
+  booking,
+  close,
+}: {
+  boot: Bootstrap;
+  /** The reservation lives in the venue provider, so it stays live with the dialog closed. */
+  booking: ReturnType<typeof useCurrentReservation>;
+  close: () => void;
+}) {
   const tr = useT();
   const now = useNow();
   const slug = boot.venue.slug;
@@ -46,10 +51,12 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [error, setError] = useState<TextKey | "">("");
-  const [restoring, setRestoring] = useState(() => Boolean(readOwner(slug, "reservations")));
-  const [reservation, setReservation] = useState<Reservation | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const [failure, setError] = useState<TextKey | "">("");
+  const error = failure || booking.error;
+  const { reservation, restoring } = booking;
+  /** "Book again" shows the form even though the finished reservation is still current. */
+  const [fresh, setFresh] = useState(false);
+  const shown = fresh ? null : reservation;
   const [confirm, setConfirm] = useState(false);
   /** After a finished reservation the next one gets a new owner key. */
   const freshOwner = useRef(false);
@@ -77,22 +84,6 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
         firstArrival(schedule, zone, now));
   const canSearch = bookable(arrival);
 
-  useEffect(() => {
-    const key = readOwner(slug, "reservations");
-    if (!key) return;
-    return watchStatus(
-      (signal) => getCurrentReservation(slug, key, signal),
-      (data) => {
-        setRestoring(false);
-        if (!("missing" in data)) setReservation(data);
-      },
-      () => {
-        setRestoring(false);
-        setError("Обновление недоступно. Показано последнее состояние.");
-      },
-      (d) => "missing" in d || reservationTerminal(d.status),
-    );
-  }, [slug, attempt]);
   useEffect(() => () => availabilityAbort.current?.abort(), []);
 
   /** Any change of time or guests makes the found tables stale. */
@@ -147,23 +138,23 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
         phone: String(data.get("phone")).trim(),
         comment: String(data.get("comment") || ""),
       });
-      setReservation(result);
-      try {
-        localStorage.setItem("q1:booking-venue:" + appConfig.apiBaseUrl, slug);
-      } catch {
-        /* Status remains accessible from the venue. */
-      }
-      setAttempt((n) => n + 1);
+      setFresh(false);
+      booking.update(result);
+      booking.refresh();
+      if (result.status === "confirmed")
+        toast("Бронь подтверждена", { text: "Все детали — в разделе «Моя бронь»." });
+      else toast("Бронь отправлена", { text: "Заведение подтвердит бронь" });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        invalidate();
-        setError("Место уже занято. Выберите другое.");
-      } else
-        setError(
-          e instanceof Error && e.message === "storage"
+      const reason: TextKey =
+        e instanceof ApiError && e.status === 409
+          ? "Место уже занято. Выберите другое."
+          : e instanceof Error && e.message === "storage"
             ? "Сохранение в браузере недоступно. Разрешите его для оформления."
-            : FAILED,
-        );
+            : FAILED;
+      if (reason === "Место уже занято. Выберите другое.") invalidate();
+      setError(reason);
+      // The inline notice sits at the top of the dialog, out of sight of the submit button.
+      toast.error(reason);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -179,11 +170,15 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
     lock.current = true;
     setBusy(true);
     try {
-      setReservation(await cancelReservation(slug, readOwner(slug, "reservations")));
+      booking.update(await cancelReservation(slug, readOwner(slug, "reservations")));
+      toast("Бронь отменена");
     } catch {
       setError(FAILED);
+      toast.error("Не удалось отменить бронь", {
+        text: "Проверьте подключение к интернету и попробуйте ещё раз.",
+      });
     } finally {
-      setAttempt((n) => n + 1);
+      booking.refresh();
       lock.current = false;
       setBusy(false);
       setConfirm(false);
@@ -193,14 +188,15 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   function bookAgain() {
     freshOwner.current = true;
     setStart(firstArrival(schedule, zone));
-    setReservation(null);
+    setFresh(true);
+    setError("");
     setAgreed(false);
     invalidate();
   }
 
   return (
     <Modal
-      title={tr(reservation ? "Моя бронь" : "Забронировать стол")}
+      title={tr(shown ? "Моя бронь" : "Забронировать стол")}
       onClose={() => {
         if (!busy) close();
       }}
@@ -211,13 +207,13 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
             {tr(error)}
           </p>
         )}
-        {restoring ? (
+        {restoring && !fresh ? (
           <p className={s.notice} role="status">
             {tr("Загружаем бронирование…")}
           </p>
-        ) : reservation ? (
+        ) : shown ? (
           <ReservationReceipt
-            reservation={reservation}
+            reservation={shown}
             boot={boot}
             now={now}
             busy={busy}

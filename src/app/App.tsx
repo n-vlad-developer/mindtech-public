@@ -5,6 +5,7 @@ import { CommerceProvider } from "../components/commerce/CommerceProvider";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { Q1Loader } from "../components/ui/Q1Loader";
+import { Toaster } from "../components/ui/Toaster";
 import { useRestaurants } from "../hooks/useRestaurants";
 import { useSplash } from "../hooks/useSplash";
 import { useT } from "../i18n/strings";
@@ -55,6 +56,7 @@ function Shell() {
           query={query}
           onQueryChange={setQuery}
           searchMode={slug ? "dishes" : "venues"}
+          venues={state.status === "success" ? state.restaurants : null}
         />
         {slug ? (
           <Suspense fallback={<main id="main" className="container" aria-busy="true" />}>
@@ -98,6 +100,8 @@ export function App() {
           </ErrorBoundary>
         </MotionConfig>
       </LazyMotion>
+      {/* Outside the venue provider: notices survive moving between pages. */}
+      <Toaster />
     </LanguageProvider>
   );
 }

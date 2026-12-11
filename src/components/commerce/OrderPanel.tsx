@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Check, Clock, ShoppingBag, MapPin, ArrowUpRight, CreditCard } from "lucide-react";
+import { Check, Clock, ShoppingBag, MapPin, ArrowUpRight, CreditCard, XCircle } from "lucide-react";
+import { useNow } from "../../hooks/useNow";
 import { useI18n } from "../../i18n/context";
 import { useContent, useT, type TextKey } from "../../i18n/strings";
 import { useMoney } from "../../i18n/money";
 import { cancelPickup } from "../../services/orders.service";
+import { toast } from "../../services/toast";
 import { readOwner } from "../../services/operations";
-import { safeLink } from "../../utils/order";
+import { pickupCancellable, safeLink } from "../../utils/order";
 import type { PickupOrder } from "../../types/public-api";
 import { Modal } from "./Modal";
 import { ConfirmBox } from "./ConfirmBox";
 import { useCommerce } from "./commerce-context";
 import s from "./Commerce.module.css";
+
 export function OrderPanel({
   order,
   error,
@@ -32,6 +35,10 @@ export function OrderPanel({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const now = useNow();
+  const cancellable = order ? pickupCancellable(order, now) : false;
+  // An accepted order inside the 24-hour window: say why there is no cancel button.
+  const lateForCancel = Boolean(order && order.status === "accepted" && !cancellable);
   const statuses: Record<string, TextKey> = {
     submitted: "Заказ отправлен",
     accepted: "Принят в работу",
@@ -39,7 +46,7 @@ export function OrderPanel({
     cancelled: "Отменён",
   };
   async function cancel() {
-    if (!order || busy) return;
+    if (!order || busy || !pickupCancellable(order, Date.now())) return;
     if (!confirm) {
       setConfirm(true);
       return;
@@ -49,8 +56,12 @@ export function OrderPanel({
     try {
       update(await cancelPickup(slug, readOwner(slug, "pickup"), order.order.id));
       setConfirm(false);
+      toast("Заказ #{id} отменён", { params: { id: order.order.id } });
     } catch {
       setFailure(true);
+      toast.error("Не удалось отменить заказ", {
+        text: "Проверьте подключение к интернету и попробуйте ещё раз.",
+      });
       refresh();
     } finally {
       setBusy(false);
@@ -135,7 +146,7 @@ export function OrderPanel({
                 </div>
               ))}
             </section>
-            {order.can_cancel &&
+            {cancellable &&
               (confirm ? (
                 <ConfirmBox
                   title={tr("Отменить заказ #{id}?", { id: order.order.id })}
@@ -146,9 +157,15 @@ export function OrderPanel({
                 />
               ) : (
                 <button className={s.cancelButton} disabled={busy} onClick={cancel}>
+                  <XCircle size={19} aria-hidden="true" />
                   {tr("Отменить заказ")}
                 </button>
               ))}
+            {lateForCancel && (
+              <p className={s.cancelNote}>
+                {tr("Принятый заказ можно отменить не позже чем за 24 часа до выдачи.")}
+              </p>
+            )}
           </>
         )}
       </div>

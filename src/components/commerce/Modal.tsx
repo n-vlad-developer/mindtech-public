@@ -1,6 +1,7 @@
 import { useT } from "../../i18n/strings";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { DIALOG_OPENED } from "../../services/toast";
 import s from "./Commerce.module.css";
 export function Modal({
   title,
@@ -20,6 +21,10 @@ export function Modal({
     const previous = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
     dialog.showModal();
+    // showModal() focuses the close button, and Safari rings it as if chosen from the keyboard.
+    // The dialog itself takes focus instead; Tab still reaches the button.
+    dialog.focus({ preventScroll: true });
+    window.dispatchEvent(new Event(DIALOG_OPENED));
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -31,6 +36,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={[s.modal, className].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {

@@ -1,4 +1,4 @@
-import { Check, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { useMoney } from "../../../i18n/money";
 import { useT } from "../../../i18n/strings";
 import s from "../Commerce.module.css";
@@ -35,19 +35,5 @@ export function MobileCartButton({
         {money(total, currency)}
       </strong>
     </button>
-  );
-}
-
-/** "Added: …" message; the live region stays mounted so screen readers announce changes. */
-export function AddedToast({ toast }: { toast: { id: number; text: string } | null }) {
-  return (
-    <div className={s.toast} role="status" aria-live="polite" data-shown={Boolean(toast)}>
-      {toast && (
-        <span key={toast.id}>
-          <Check size={16} aria-hidden="true" />
-          {toast.text}
-        </span>
-      )}
-    </div>
   );
 }

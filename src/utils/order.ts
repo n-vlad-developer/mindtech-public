@@ -1,4 +1,4 @@
-import type { CartLine, ModifierGroup } from "../types/public-api";
+import type { CartLine, ModifierGroup, PickupOrder } from "../types/public-api";
 
 export function cents(value: string | number): number {
   const match = String(value).match(/^(\d+)(?:\.(\d{1,2}))?$/);
@@ -47,6 +47,18 @@ export function newOwnerKey(): string {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
+/**
+ * Pickup cancel rule (product decision): more than 24 hours before pickup any open order can
+ * be cancelled, accepted ones included; closer than that it is being prepared for the day,
+ * so only an order the venue has not accepted yet, and only if the server allows it.
+ * The server's can_cancel is not trusted for the 24-hour window: it says no once an order is
+ * accepted, which hid the button on orders days ahead.
+ */
+export const ACCEPTED_CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const pickupCancellable = (order: PickupOrder, now: number) =>
+  !pickupTerminal(order.status) &&
+  (Date.parse(order.pickup_at) - now > ACCEPTED_CANCEL_WINDOW_MS ||
+    (order.status === "submitted" && order.can_cancel));
 export const pickupTerminal = (status: string) => ["collected", "cancelled"].includes(status);
 export const reservationTerminal = (status: string) =>
   ["completed", "declined", "cancelled"].includes(status);

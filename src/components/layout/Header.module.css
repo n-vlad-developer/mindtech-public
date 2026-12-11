@@ -93,6 +93,12 @@
   border-color: var(--q1-accent-line);
   color: var(--q1-accent);
 }
+/* "My reservation": lime, so it stands out (on phones it is just the icon). */
+.account[data-mine] {
+  border-color: var(--q1-accent-line);
+  background: var(--q1-accent-soft);
+  color: var(--q1-accent);
+}
 @media (min-width: 768px) and (max-width: 1100px) {
   .inner {
     grid-template-columns: auto minmax(120px, 1fr) auto;

@@ -6,6 +6,7 @@ import type {
   Item,
   Modifier,
   PickupOrder,
+  Reservation,
 } from "../../types/public-api";
 export interface CommerceState {
   slug: string;
@@ -34,6 +35,8 @@ export interface CommerceState {
   openBooking: () => void;
   openOrder: () => void;
   order: PickupOrder | null;
+  /** The guest's reservation here (any status), live while the venue page is open. */
+  reservation: Reservation | null;
 }
 export const CommerceContext = createContext<CommerceState | null>(null);
 export function useCommerce() {

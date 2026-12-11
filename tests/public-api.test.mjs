@@ -231,3 +231,23 @@ test("payment methods: plain codes (live) and objects with labels (backend task 
   assert.deepEqual(paymentOptions(undefined), []);
   assert.deepEqual(paymentOptions({ code: "card" }), []);
 });
+
+test("pickup cancel: open orders until 24 hours before pickup, then only unaccepted ones", () => {
+  const now = Date.parse("2026-12-11T12:00:00+05:00");
+  const order = (status, hoursAhead, can_cancel = true) => ({
+    status,
+    can_cancel,
+    pickup_at: new Date(now + hoursAhead * 3600000).toISOString(),
+  });
+  assert.equal(math.pickupCancellable(order("submitted", 2), now), true);
+  assert.equal(math.pickupCancellable(order("accepted", 30), now), true);
+  // The server says no once an order is accepted; days ahead it can still be cancelled.
+  assert.equal(math.pickupCancellable(order("accepted", 37, false), now), true);
+  assert.equal(math.pickupCancellable(order("accepted", 24), now), false);
+  assert.equal(math.pickupCancellable(order("accepted", 3), now), false);
+  // Inside the window an unaccepted order follows the server.
+  assert.equal(math.pickupCancellable(order("submitted", 3, false), now), false);
+  // Finished orders never.
+  assert.equal(math.pickupCancellable(order("collected", 30), now), false);
+  assert.equal(math.pickupCancellable(order("cancelled", 30), now), false);
+});

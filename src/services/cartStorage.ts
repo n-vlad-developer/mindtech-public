@@ -5,6 +5,8 @@ import { cents } from "../utils/order";
 /** Cart lines are stored per venue and per API origin (test and live carts never mix). */
 export const cartStorageKey = (slug: string) => `q1:public-cart:v2:${slug}:${appConfig.apiBaseUrl}`;
 const lastVenueKey = `q1:last-venue:${appConfig.apiBaseUrl}`;
+/** The venue whose cart was filled most recently (the last venue visited may have none). */
+const cartVenueKey = `q1:cart-venue:${appConfig.apiBaseUrl}`;
 
 /** Reads and validates a saved cart; anything malformed is dropped. */
 export function readCart(slug: string): CartLine[] {
@@ -48,9 +50,26 @@ export function readCart(slug: string): CartLine[] {
 export function writeCart(slug: string, lines: CartLine[]) {
   try {
     localStorage.setItem(cartStorageKey(slug), JSON.stringify({ version: 3, lines }));
+    if (lines.length) localStorage.setItem(cartVenueKey, slug);
+    else if (localStorage.getItem(cartVenueKey) === slug) localStorage.removeItem(cartVenueKey);
   } catch {
     /* Checkout enforces persistent owner storage. */
   }
+}
+
+/**
+ * The cart to offer outside its venue (catalog header, "continue" banner): the most recently
+ * filled one, or the last venue's for carts saved before this key existed. Null when empty.
+ */
+export function readSavedCart(): { slug: string; lines: CartLine[] } | null {
+  let slug: string;
+  try {
+    slug = localStorage.getItem(cartVenueKey) || localStorage.getItem(lastVenueKey) || "";
+  } catch {
+    return null;
+  }
+  const lines = slug ? readCart(slug) : [];
+  return lines.length ? { slug, lines } : null;
 }
 
 export function readLastVenue(): string {

@@ -15,7 +15,7 @@ import { useNow } from "../hooks/useNow";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import type { RestaurantsState } from "../hooks/useRestaurants";
 import { useI18n } from "../i18n/context";
-import { readCart, readLastVenue } from "../services/cartStorage";
+import { readSavedCart } from "../services/cartStorage";
 import type { Restaurant } from "../types/restaurant";
 import {
   filterRestaurants,
@@ -264,13 +264,12 @@ export function HomePage({ state, onRetry, ready, query, onQueryChange }: HomePa
   );
 }
 
-/** "Your cart at X — continue" for the last venue, read from storage without loading the venue. */
+/** "Your cart at X — continue" for the last filled cart, read from storage without loading the venue. */
 function ContinueCart({ venues }: { venues: Restaurant[] | null }) {
   const tr = useT();
   const [saved] = useState(() => {
-    const slug = readLastVenue();
-    const count = slug ? readCart(slug).reduce((n, line) => n + line.qty, 0) : 0;
-    return { slug, count };
+    const cart = readSavedCart();
+    return { slug: cart?.slug ?? "", count: cart?.lines.reduce((n, line) => n + line.qty, 0) ?? 0 };
   });
   const venue = venues?.find((v) => v.slug === saved.slug);
   if (!venue || saved.count === 0) return null;

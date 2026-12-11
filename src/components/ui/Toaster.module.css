@@ -1,0 +1,313 @@
+/* Notices in the style of the Q1 dashboard, on the dark Q1 palette. */
+.toaster {
+  position: fixed;
+  z-index: 60;
+  inset: auto;
+  right: calc(24px + var(--safe-right));
+  bottom: calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: min(400px, calc(100vw - 32px));
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--q1-text);
+  pointer-events: none;
+}
+
+/* Popover reset: no backdrop, no UA box; hidden while empty. */
+.toaster::backdrop {
+  display: none;
+}
+.toaster[data-inline]:empty {
+  display: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 12px 17px 14px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(202 226 19 / 0.1), transparent 55%),
+    rgb(24 27 22 / 0.95);
+  box-shadow:
+    0 18px 48px rgb(0 0 0 / 0.55),
+    0 2px 8px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  pointer-events: auto;
+  animation: toastIn 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.toast[data-tone="error"] {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(255 110 120 / 0.12), transparent 55%),
+    rgb(24 27 22 / 0.95);
+}
+.toast[data-tone="info"] {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(2 143 252 / 0.13), transparent 55%),
+    rgb(24 27 22 / 0.95);
+}
+.toast[data-leaving] {
+  animation: toastOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.toast[data-tone="success"] .icon {
+  background: linear-gradient(145deg, #d7ec3a, #b9d10c);
+  color: #1b1f07;
+  box-shadow:
+    0 6px 16px rgb(202 226 19 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.toast[data-tone="error"] .icon {
+  background: linear-gradient(145deg, #ff7a84, #e5404c);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(229 64 76 / 0.32);
+}
+.toast[data-tone="info"] .icon {
+  background: linear-gradient(145deg, #4fb0ff, #028ffc);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(2 143 252 / 0.32);
+}
+
+/* A picture (the dish just added) with a small tone badge in its corner. */
+.toast[data-image] .icon {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #20241b;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+.icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgb(24 27 22);
+  border-radius: 50%;
+  background: var(--q1-accent);
+  color: var(--q1-accent-ink);
+}
+.toast[data-tone="error"] .badge {
+  background: #e5404c;
+  color: #fff;
+}
+.toast[data-tone="info"] .badge {
+  background: #028ffc;
+  color: #fff;
+}
+.toast[data-image] .timer {
+  left: 80px;
+}
+
+.action {
+  flex: none;
+  align-self: center;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--q1-accent-line);
+  border-radius: 11px;
+  background: var(--q1-accent-soft);
+  color: var(--q1-accent);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+.action:hover {
+  background: var(--q1-accent);
+  color: var(--q1-accent-ink);
+}
+.action:focus-visible {
+  outline: 2px solid var(--q1-accent);
+  outline-offset: 2px;
+}
+
+.body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+.body strong {
+  font-size: 14.5px;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.body span {
+  color: var(--q1-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #8f958a;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    background 0.16s ease;
+}
+.toast:hover .close,
+.close:focus-visible {
+  opacity: 1;
+}
+.close:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--q1-text);
+}
+.close:focus-visible {
+  outline: 2px solid var(--q1-accent);
+  outline-offset: 1px;
+}
+@media (hover: none) {
+  .close {
+    opacity: 1;
+  }
+}
+
+/* How long the notice stays. */
+.timer {
+  position: absolute;
+  right: 14px;
+  bottom: 7px;
+  left: 70px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.07);
+}
+.timer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--q1-accent);
+  transform-origin: left center;
+  animation: toastTimer var(--toast-life, 4500ms) linear forwards;
+}
+.toast[data-tone="error"] .timer::after {
+  background: #e5404c;
+}
+.toast[data-tone="info"] .timer::after {
+  background: #028ffc;
+}
+.toast:hover .timer::after {
+  animation-play-state: paused;
+}
+
+@keyframes toastTimer {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translateX(32px) scale(0.98);
+  }
+}
+
+/*
+ * Phones: full width at the top, like system notifications. At the bottom they would cover
+ * the floating cart button and the actions of an open dialog (confirm order, totals).
+ * The newest notice is nearest the edge.
+ */
+@media (max-width: 767px) {
+  .toaster {
+    top: calc(10px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    bottom: auto;
+    left: calc(10px + var(--safe-left));
+    flex-direction: column-reverse;
+    align-items: stretch;
+    width: auto;
+  }
+  @keyframes toastIn {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.96);
+    }
+  }
+  .toast {
+    gap: 12px;
+    padding: 12px 10px 15px 12px;
+    border-radius: 16px;
+  }
+  .icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .timer {
+    left: 62px;
+  }
+  .toast[data-image] .timer {
+    left: 76px;
+  }
+  @keyframes toastOut {
+    to {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast[data-leaving] {
+    animation-duration: 0.01s;
+  }
+}

@@ -1,4 +1,5 @@
 import { addTea, expect, fillContacts, openVenue, test } from "./test";
+import pickupCurrent from "../fixtures/pickup-current.json" with { type: "json" };
 
 test.describe("Меню и корзина", () => {
   test("меню: вкладки, категории, обязательные добавки", async ({ page }) => {
@@ -24,7 +25,9 @@ test.describe("Меню и корзина", () => {
     await expect(addToCart).toContainText("450");
     await addToCart.click();
 
-    await expect(page.getByRole("status").filter({ hasText: "Добавлено: Чай" })).toBeVisible();
+    const added = page.locator("[popover]");
+    await expect(added.getByText("Добавлено в корзину «Demo Kitchen»")).toBeVisible();
+    await expect(added.getByText(/^Чай × 2 · 450/)).toBeVisible();
     await expect(page.locator("main article").first()).toContainText("В корзине: 2");
     await expect(page.getByRole("button", { name: /^Корзина: 2, 405/ })).toBeVisible();
   });
@@ -107,6 +110,61 @@ test.describe("Самовывоз", () => {
     await expect(dialog.getByText(`Отменить заказ #${orderId}?`)).toBeVisible();
     await dialog.getByRole("button", { name: "Да, отменить" }).click();
     await expect(dialog.getByRole("heading", { name: "Отменён" })).toBeVisible();
+    await expect(page.locator("[popover]").getByText(`Заказ #${orderId} отменён`)).toBeVisible();
+  });
+
+  test("корзина заведения видна в шапке каталога, пока она не пуста", async ({ page }) => {
+    await openVenue(page);
+    await addTea(page);
+    await page.goto("/");
+    const kept = page
+      .locator("header")
+      .getByRole("button", { name: /^Ваша корзина в «Demo Kitchen»: 1,/ });
+    await expect(kept).toBeVisible();
+    await kept.click();
+    await expect(page).toHaveURL(/\/q1-demo\/cart$/);
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog.getByText("Чай").first()).toBeVisible();
+
+    // Emptied: nothing to offer in the catalog.
+    await dialog.getByRole("button", { name: "Очистить корзину" }).click();
+    await dialog.getByRole("button", { name: "Да, очистить" }).click();
+    await page.goto("/");
+    await expect(page.locator("header").getByRole("button", { name: /^Ваша корзина/ })).toHaveCount(
+      0,
+    );
+  });
+
+  test("принятый заказ нельзя отменить меньше чем за 24 часа до выдачи", async ({ page }) => {
+    const order = (hoursAhead: number) => ({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...pickupCurrent,
+        status: "accepted",
+        // As the backend answers for accepted orders; the 24-hour rule decides instead.
+        can_cancel: false,
+        pickup_at: new Date(Date.now() + hoursAhead * 3600000).toISOString(),
+      }),
+    });
+    let hours = 3;
+    await page.route("**/api/guest/public/q1-demo/pickup/current/", (route) =>
+      route.fulfill(order(hours)),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("mindtech.pickup.v1:http://127.0.0.1:18300:q1-demo", "a".repeat(64)),
+    );
+    await page.goto("/q1-demo/order");
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog.getByRole("heading", { name: "Принят в работу" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Отменить заказ" })).toHaveCount(0);
+    await expect(dialog.getByText(/не позже чем за 24 часа/)).toBeVisible();
+
+    hours = 30;
+    await page.reload();
+    await expect(
+      page.locator("dialog[open]").getByRole("button", { name: "Отменить заказ" }),
+    ).toBeVisible();
   });
 
   test("409 при создании заказа: понятное сообщение", async ({ page }) => {
@@ -175,7 +233,7 @@ test.describe("Самовывоз", () => {
 test.describe("Бронь стола", () => {
   test("поиск стола, бронь, отмена", async ({ page }) => {
     await openVenue(page);
-    await page.getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
     await expect(page).toHaveURL(/\/q1-demo\/booking$/);
     const dialog = page.locator("dialog[open]");
     await expect(
@@ -202,17 +260,25 @@ test.describe("Бронь стола", () => {
     await dialog.getByRole("button", { name: "Подтвердить бронь" }).click();
     await expect(dialog.getByRole("heading", { name: "Ожидает подтверждения" })).toBeVisible();
     await expect(dialog.getByText(/Моя бронь #\d+/)).toBeVisible();
+    // A notice, and the header now leads to the reservation.
+    const notices = page.locator("[popover]");
+    await expect(notices.getByText("Бронь отправлена")).toBeVisible();
+    await expect(page.locator("header").getByRole("button", { name: "Моя бронь" })).toBeVisible();
 
     await dialog.getByRole("button", { name: "Отменить бронь" }).click();
     await dialog.getByRole("button", { name: "Да, отменить" }).click();
     await expect(dialog.getByRole("heading", { name: "Бронь отменена" })).toBeVisible();
+    await expect(notices.getByText("Бронь отменена")).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("button", { name: "Забронировать стол" }),
+    ).toBeVisible();
   });
 
   test("время брони не устаревает, пока окно открыто", async ({ page }) => {
     // Wednesday 12:05: the first arrival is 13:15 (bookings start an hour ahead).
     await page.clock.install({ time: new Date("2026-12-02T12:05:00+05:00") });
     await openVenue(page);
-    await page.getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
     const dialog = page.locator("dialog[open]");
     const chosen = dialog
       .getByRole("group", { name: "Выберите время" })

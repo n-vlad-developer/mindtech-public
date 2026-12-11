@@ -8,6 +8,10 @@ export interface PickupOptions {
   payment_methods: RawPaymentMethod[];
   discount_percent: number | string;
   timezone: string;
+  /** Venue pickup settings (test backend); see pickupSettings for the fallbacks. */
+  min_lead_minutes?: number;
+  slot_minutes?: number;
+  days_ahead?: number;
 }
 export interface Venue {
   promotion_level?: number;

@@ -29,7 +29,7 @@ test.describe("SEO и мета-теги", () => {
       "content",
       "Добро пожаловать",
     );
-    await page.getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
     await expect(page).toHaveURL(/\/q1-demo\/booking$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/q1-demo\/$/);
     const ld = JSON.parse(

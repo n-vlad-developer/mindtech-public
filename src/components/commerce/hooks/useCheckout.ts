@@ -12,12 +12,11 @@ import {
   modifierValid,
   pickupTerminal,
   validPhone,
-  wallInput,
   zonedISO,
 } from "../../../utils/order";
 import { preferredSlot } from "../../../utils/slots";
 import { CHANGED, errorText } from "../checkout/errors";
-import { PICKUP_LEAD_MS, pickupSlotDays } from "../checkout/pickupSlots";
+import { earliestPickup, pickupSlotDays } from "../checkout/pickupSlots";
 
 interface CheckoutDeps {
   slug: string;
@@ -129,7 +128,7 @@ export function useCheckout({
         setPickupDay(Math.max(0, firstDay));
         // Today: the soonest time ("as soon as possible"); tomorrow: from the morning.
         setTime(firstDay > 0 ? preferredSlot(days[firstDay].slots) : (days[0].slots[0] ?? ""));
-      } else setTime(wallInput(Date.now() + PICKUP_LEAD_MS, r.data.pickup.timezone));
+      } else setTime(earliestPickup(r.data, Date.now()));
       setOpen(true);
     } catch (e) {
       setNotice(errorText(e));

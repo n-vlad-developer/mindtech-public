@@ -25,6 +25,7 @@ import { pageUrl, useDocumentMeta } from "../hooks/useDocumentMeta";
 import { restaurantJsonLd } from "../utils/structuredData";
 import { venuePath } from "../app/routes";
 import type { Item } from "../types/public-api";
+import { reservationTerminal } from "../utils/order";
 import s from "../components/commerce/Commerce.module.css";
 export function MenuPage({ query }: { query: string }) {
   const {
@@ -42,6 +43,7 @@ export function MenuPage({ query }: { query: string }) {
     openOrder,
     openBooking,
     slug,
+    reservation,
   } = useCommerce();
   const tr = useT();
   const content = useContent();
@@ -211,10 +213,12 @@ export function MenuPage({ query }: { query: string }) {
           <Star size={17} />
           {tr("Оценить заведение")}
         </button>
-        {boot.features.reservations_enabled && (
+        {(boot.features.reservations_enabled || reservation) && (
           <button className={s.secondary} onClick={openBooking}>
             <CalendarDays size={18} />
-            {tr("Забронировать стол")}
+            {reservation && !reservationTerminal(reservation.status)
+              ? `${tr("Моя бронь")} #${reservation.id}`
+              : tr("Забронировать стол")}
           </button>
         )}
         {order && (

@@ -8,6 +8,7 @@ import {
   MapPin,
   Users,
   X,
+  XCircle,
 } from "lucide-react";
 import { useI18n } from "../../../i18n/context";
 import { useT, type TextKey } from "../../../i18n/strings";
@@ -159,6 +160,7 @@ export function ReservationReceipt({
           />
         ) : (
           <button className={s.cancelButton} disabled={busy} onClick={onCancel}>
+            <XCircle size={19} aria-hidden="true" />
             {tr("Отменить бронь")}
           </button>
         ))}
