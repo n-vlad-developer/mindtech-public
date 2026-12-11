@@ -66,7 +66,7 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
       : canBookHere
         ? { mine: false, open: openBooking }
         : null;
-  const bookingLabel = tr(booking?.mine ? "Моя бронь" : "Забронировать стол");
+  const bookingLabel = tr(booking?.mine ? "Моя бронь" : "Бронь стола");
 
   // The order: the one here, unless it is finished and another venue has one in progress.
   // An order elsewhere opens right here (over the catalog or this venue), without leaving.

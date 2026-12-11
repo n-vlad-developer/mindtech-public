@@ -218,7 +218,7 @@ export function MenuPage({ query }: { query: string }) {
             <CalendarDays size={18} />
             {reservation && !reservationTerminal(reservation.status)
               ? `${tr("Моя бронь")} #${reservation.id}`
-              : tr("Забронировать стол")}
+              : tr("Бронь стола")}
           </button>
         )}
         {order && (

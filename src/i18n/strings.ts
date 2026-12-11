@@ -68,7 +68,7 @@ export const strings = {
     "Pickup orders are currently unavailable",
     "暂不接受自取订单",
   ],
-  "Забронировать стол": ["Үстел брондау", "Book a table", "预订餐桌"],
+  "Бронь стола": ["Үстел брондау", "Table booking", "餐桌预订"],
   "Мои заказы": ["Тапсырыстарым", "My orders", "我的订单"],
   "Моя бронь": ["Менің бронім", "My reservation", "我的预订"],
   "Заказ #{id}": ["Тапсырыс #{id}", "Order #{id}", "订单 #{id}"],

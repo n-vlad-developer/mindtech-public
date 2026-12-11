@@ -55,7 +55,7 @@ test.describe("Скриншоты @visual", () => {
 
   test("бронь", async ({ page }) => {
     await openVenue(page);
-    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Бронь стола" }).click();
     const dialog = page.locator("dialog[open]");
     await dialog.getByRole("button", { name: "Найти свободный стол" }).click();
     await expect(dialog.getByRole("button", { name: /Стол 1/ })).toBeVisible();

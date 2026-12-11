@@ -196,7 +196,7 @@ export function BookingPanel({
 
   return (
     <Modal
-      title={tr(shown ? "Моя бронь" : "Забронировать стол")}
+      title={tr(shown ? "Моя бронь" : "Бронь стола")}
       onClose={() => {
         if (!busy) close();
       }}

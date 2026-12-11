@@ -268,7 +268,7 @@ test.describe("Самовывоз", () => {
 test.describe("Бронь стола", () => {
   test("поиск стола, бронь, отмена", async ({ page }) => {
     await openVenue(page);
-    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Бронь стола" }).click();
     await expect(page).toHaveURL(/\/q1-demo\/booking$/);
     const dialog = page.locator("dialog[open]");
     await expect(
@@ -304,16 +304,14 @@ test.describe("Бронь стола", () => {
     await dialog.getByRole("button", { name: "Да, отменить" }).click();
     await expect(dialog.getByRole("heading", { name: "Бронь отменена" })).toBeVisible();
     await expect(notices.getByText("Бронь отменена")).toBeVisible();
-    await expect(
-      page.locator("header").getByRole("button", { name: "Забронировать стол" }),
-    ).toBeVisible();
+    await expect(page.locator("header").getByRole("button", { name: "Бронь стола" })).toBeVisible();
   });
 
   test("время брони не устаревает, пока окно открыто", async ({ page }) => {
     // Wednesday 12:05: the first arrival is 13:15 (bookings start an hour ahead).
     await page.clock.install({ time: new Date("2026-12-02T12:05:00+05:00") });
     await openVenue(page);
-    await page.locator("main").getByRole("button", { name: "Забронировать стол" }).click();
+    await page.locator("main").getByRole("button", { name: "Бронь стола" }).click();
     const dialog = page.locator("dialog[open]");
     const chosen = dialog
       .getByRole("group", { name: "Выберите время" })
