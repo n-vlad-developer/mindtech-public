@@ -25,6 +25,12 @@ import s from "../Commerce.module.css";
 
 const FAILED: TextKey = "Не удалось обновить данные. Попробуйте ещё раз.";
 
+/** Scrolls the dialog just enough to show the block's top (no jump when it is already visible). */
+function revealBelow(element: HTMLElement | null) {
+  const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+}
+
 export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => void }) {
   const tr = useT();
   const now = useNow();
@@ -48,6 +54,17 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
   /** After a finished reservation the next one gets a new owner key. */
   const freshOwner = useRef(false);
   const availabilityAbort = useRef<AbortController | null>(null);
+  // Found tables and then the contact form appear below the button, often past the bottom of
+  // the dialog: bring each into view so the search never looks like it did nothing.
+  const tablesRef = useRef<HTMLDivElement>(null);
+  const contactRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (availability) revealBelow(tablesRef.current);
+  }, [availability]);
+  const hasSelection = Boolean(selection);
+  useEffect(() => {
+    if (hasSelection) revealBelow(contactRef.current);
+  }, [hasSelection]);
 
   const { slots } = arrivalDays(schedule, zone, now);
   const bookable = (time: string) => !slots || (slots[time.slice(0, 10)] ?? []).includes(time);
@@ -255,16 +272,18 @@ export function BookingPanel({ boot, close }: { boot: Bootstrap; close: () => vo
               </fieldset>
             </div>
             {availability && (
-              <TablePicker
-                availability={availability}
-                guests={guests}
-                selection={selection}
-                busy={busy}
-                onSelect={setSelection}
-              />
+              <div ref={tablesRef}>
+                <TablePicker
+                  availability={availability}
+                  guests={guests}
+                  selection={selection}
+                  busy={busy}
+                  onSelect={setSelection}
+                />
+              </div>
             )}
             {selection && (
-              <form className={`${s.form} ${s.bookingContact}`} onSubmit={submit}>
+              <form ref={contactRef} className={`${s.form} ${s.bookingContact}`} onSubmit={submit}>
                 <div className={s.contactHeading}>
                   <h3>{tr("Детали бронирования")}</h3>
                   <p>{tr("Оставьте контакты для связи с заведением")}</p>

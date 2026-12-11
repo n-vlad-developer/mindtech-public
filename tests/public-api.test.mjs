@@ -17,6 +17,7 @@ const { translateBackendText } = await server.ssrLoadModule("/src/i18n/backend-d
 const { venueCover } = await server.ssrLoadModule("/src/utils/venueCover.ts");
 const phone = await server.ssrLoadModule("/src/utils/phone.ts");
 const { searchRestaurants } = await server.ssrLoadModule("/src/utils/searchRestaurants.ts");
+const { paymentOptions } = await server.ssrLoadModule("/src/utils/payment.ts");
 const memory = new Map();
 globalThis.localStorage = {
   getItem: (k) => memory.get(k) ?? null,
@@ -204,4 +205,29 @@ test("phone mask normalizes pasted numbers and maps cursor by digits", () => {
   assert.equal(phone.phoneCaret(formatted, 4), 7);
   assert.equal(phone.phoneCaret(formatted, 10), 15);
   assert.equal("+7" + phone.phoneDigits(formatted), "+77778908877");
+});
+
+test("payment methods: plain codes (live) and objects with labels (backend task B11)", () => {
+  assert.deepEqual(paymentOptions(["card", "cash"]), [
+    { code: "card", label: null, logo: null },
+    { code: "cash", label: null, logo: null },
+  ]);
+  assert.deepEqual(
+    paymentOptions([
+      { code: "card", label: "Картой при получении", logo: null, online: false },
+      { code: "kaspi_qr", label: "Kaspi QR", logo: "/media/kaspi.svg", online: false },
+      { code: "kaspi_qr", label: "Duplicate" },
+      { label: "No code" },
+      null,
+      42,
+      { code: "cash", label: "  " },
+    ]),
+    [
+      { code: "card", label: "Картой при получении", logo: null },
+      { code: "kaspi_qr", label: "Kaspi QR", logo: "/media/kaspi.svg" },
+      { code: "cash", label: null, logo: null },
+    ],
+  );
+  assert.deepEqual(paymentOptions(undefined), []);
+  assert.deepEqual(paymentOptions({ code: "card" }), []);
 });

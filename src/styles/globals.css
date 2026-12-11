@@ -66,6 +66,14 @@ button {
   outline-offset: 3px;
 }
 
+/*
+ * Containers focused only from code (the skip-link target <main>, which also gets focus
+ * back when a dialog closes) never show a ring: Safari draws one there after a mouse click.
+ */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 ::selection {
   background: rgb(202 226 19 / 0.32);
   color: #fff;

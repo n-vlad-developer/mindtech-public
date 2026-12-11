@@ -125,9 +125,15 @@
     transform 0.22s ease,
     border-color 0.22s ease;
 }
-.dish:hover {
-  transform: translateY(-3px);
-  border-color: var(--q1-accent-line);
+/* Only a real mouse hover: on touch screens the hover would stick after tapping a dish. */
+@media (hover: hover) {
+  .dish:hover {
+    transform: translateY(-3px);
+    border-color: var(--q1-accent-line);
+  }
+  .dish:hover .dishImage img {
+    transform: scale(1.035);
+  }
 }
 .dishImage {
   position: relative;
@@ -146,9 +152,6 @@
   height: 100%;
   object-fit: cover;
   transition: transform 0.4s ease;
-}
-.dish:hover .dishImage img {
-  transform: scale(1.035);
 }
 .dishBadge {
   position: absolute;

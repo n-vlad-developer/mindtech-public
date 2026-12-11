@@ -6,6 +6,7 @@ import { getBootstrap, getMenu, getModifiers } from "../../../services/menu.serv
 import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
 import { getCurrentPickup } from "../../../services/orders.service";
 import type { Bootstrap, CartLine, Modifier, PickupOrder } from "../../../types/public-api";
+import { paymentOptions } from "../../../utils/payment";
 import {
   lineCents,
   modifierValid,
@@ -121,7 +122,7 @@ export function useCheckout({
         return;
       }
       if (!r.lines.length) return;
-      setPayment(r.data.pickup.payment_methods[0] || "");
+      setPayment(paymentOptions(r.data.pickup.payment_methods)[0]?.code || "");
       const days = pickupSlotDays(r.data, Date.now());
       if (days) {
         const firstDay = days.findIndex((d) => d.slots.length > 0);
@@ -174,7 +175,8 @@ export function useCheckout({
         setNotice("Выберите будущее время");
         return;
       }
-      if (!r.data.pickup.payment_methods.includes(payment)) throw new ApiError(409, null);
+      if (!paymentOptions(r.data.pickup.payment_methods).some((m) => m.code === payment))
+        throw new ApiError(409, null);
       const owner = ensureOwner(slug, "pickup", freshOwner);
       const data = await createOperation<PickupOrder>(slug, "pickup", owner, {
         name: String(form.get("name")).trim(),

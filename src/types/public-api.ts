@@ -1,8 +1,11 @@
 export type Id = number;
+/** A plain code on the live backend; an object after backend task B11 (read via paymentOptions). */
+export type RawPaymentMethod =
+  string | { code: string; label?: string | null; logo?: string | null; online?: boolean };
 export interface PickupOptions {
   available: boolean;
   reason: string | null;
-  payment_methods: string[];
+  payment_methods: RawPaymentMethod[];
   discount_percent: number | string;
   timezone: string;
 }
