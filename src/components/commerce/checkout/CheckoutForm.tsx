@@ -1,6 +1,7 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useT } from "../../../i18n/strings";
 import type { Bootstrap } from "../../../types/public-api";
+import { checkoutPayments } from "../../../utils/payment";
 import { Consent, ContactFields } from "../CheckoutFields";
 import type { Checkout } from "../hooks/useCheckout";
 import { PaymentMethods } from "./PaymentMethods";
@@ -35,7 +36,7 @@ export function CheckoutForm({ boot, checkout }: { boot: Bootstrap; checkout: Ch
             onDayChange={checkout.setPickupDay}
           />
           <PaymentMethods
-            methods={boot.pickup.payment_methods}
+            options={checkoutPayments(boot.pickup)}
             value={checkout.payment}
             onChange={checkout.setPayment}
           />

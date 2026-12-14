@@ -17,7 +17,14 @@ import { useMoney } from "../../i18n/money";
 import { cancelPickup } from "../../services/orders.service";
 import { toast } from "../../services/toast";
 import { readOwner } from "../../services/operations";
-import { pickupCancellable, safeLink } from "../../utils/order";
+import {
+  pickupCancellable,
+  pickupTerminal,
+  pickupTooLateToCancel,
+  safeLink,
+} from "../../utils/order";
+import { apiDetail } from "./checkout/errors";
+import { OrderPayment } from "./OrderPayment";
 import type { PickupOrder } from "../../types/public-api";
 import { Modal } from "./Modal";
 import { ConfirmBox } from "./ConfirmBox";
@@ -58,9 +65,9 @@ export function OrderPanel({
   const [failure, setFailure] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const now = useNow();
-  const cancellable = order ? pickupCancellable(order, now) : false;
-  // An accepted order inside the 24-hour window: say why there is no cancel button.
-  const lateForCancel = Boolean(order && order.status === "accepted" && !cancellable);
+  // The backend decides (can_cancel, with the 24-hour rule); inside the window, say why not.
+  const cancellable = order ? pickupCancellable(order) : false;
+  const lateForCancel = order ? pickupTooLateToCancel(order, now) : false;
   const statuses: Record<string, TextKey> = {
     submitted: "Заказ отправлен",
     accepted: "Принят в работу",
@@ -68,7 +75,7 @@ export function OrderPanel({
     cancelled: "Отменён",
   };
   async function cancel() {
-    if (!order || busy || !pickupCancellable(order, Date.now())) return;
+    if (!order || busy || !pickupCancellable(order)) return;
     if (!confirm) {
       setConfirm(true);
       return;
@@ -82,10 +89,14 @@ export function OrderPanel({
         params: { id: order.order.id },
         text: "Можно оформить новый заказ в любое время.",
       });
-    } catch {
-      setFailure(true);
+    } catch (e) {
+      // A refusal (409) comes with the backend's reason; otherwise it is the connection.
+      const detail = apiDetail(e);
+      setFailure(!detail);
+      setConfirm(false);
       toast.error("Не удалось отменить заказ", {
-        text: "Проверьте подключение к интернету и попробуйте ещё раз.",
+        text: detail ? "{detail}" : "Проверьте подключение к интернету и попробуйте ещё раз.",
+        params: { detail },
       });
       refresh();
     } finally {
@@ -165,6 +176,7 @@ export function OrderPanel({
               </button>
             )}
             {order.kitchen_confirmed && <p className={s.saving}>{tr("Кухня подтвердила заказ")}</p>}
+            <OrderPayment order={order} />
             <section className={s.orderItems}>
               <h3>{tr("Состав заказа")}</h3>
               {order.order.items.map((l) => (
@@ -211,7 +223,7 @@ export function OrderPanel({
               <small>{tr("Итого")}</small>
               <strong>{money(Number(order.order.total), order.currency)}</strong>
             </div>
-            {payment && order.status === "accepted" && (
+            {payment && !pickupTerminal(order.status) && (
               <a className={s.primary} href={payment} target="_blank" rel="noopener noreferrer">
                 <CreditCard size={20} />
                 {tr("Перейти к оплате")}
@@ -219,7 +231,7 @@ export function OrderPanel({
               </a>
             )}
           </div>
-          {payment && order.status === "accepted" && (
+          {payment && !pickupTerminal(order.status) && (
             <p className={s.paymentNote}>{tr("Оплата подтверждается заведением")}</p>
           )}
         </footer>

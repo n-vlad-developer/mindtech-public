@@ -6,6 +6,12 @@ export interface PickupOptions {
   available: boolean;
   reason: string | null;
   payment_methods: RawPaymentMethod[];
+  /**
+   * Payment for new orders (checkoutPayments): kaspi_qr and halyk_qr are payment links,
+   * remote_kaspi and remote_halyk an invoice the venue issues in the bank app. Without it
+   * (older backend) payment_methods is used.
+   */
+  payment_options?: RawPaymentMethod[];
   discount_percent: number | string;
   timezone: string;
   /** Venue pickup settings (test backend); see pickupSettings for the fallbacks. */
@@ -118,6 +124,13 @@ export interface PickupOrder {
   can_cancel: boolean;
   kitchen_confirmed: boolean;
   payment_method: string;
+  /** kaspi_qr, halyk_qr, remote_kaspi, remote_halyk (older orders: card, cash). */
+  payment_method_code?: string;
+  /** kaspi or halyk for a remote invoice. */
+  payment_bank?: string | null;
+  /** Remote invoice: the venue has issued it (not that it is paid). */
+  payment_ready?: boolean;
+  /** Payment link (QR methods); never set for a remote invoice. */
   payment_url: string | null;
   name: string;
   phone: string;

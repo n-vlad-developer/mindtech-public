@@ -6,7 +6,7 @@ import { getBootstrap, getMenu, getModifiers } from "../../../services/menu.serv
 import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
 import { getCurrentPickup } from "../../../services/orders.service";
 import type { Bootstrap, CartLine, Modifier, PickupOrder } from "../../../types/public-api";
-import { paymentOptions } from "../../../utils/payment";
+import { checkoutPayments, paymentFields } from "../../../utils/payment";
 import {
   lineCents,
   modifierValid,
@@ -121,7 +121,13 @@ export function useCheckout({
         return;
       }
       if (!r.lines.length) return;
-      setPayment(paymentOptions(r.data.pickup.payment_methods)[0]?.code || "");
+      const payments = checkoutPayments(r.data.pickup);
+      if (!payments.length) {
+        setNotice("Сейчас заведение не принимает оплату онлайн");
+        return;
+      }
+      // Keep the guest's choice when they come back to the form; otherwise the first option.
+      setPayment((chosen) => (payments.some((m) => m.code === chosen) ? chosen : payments[0].code));
       const days = pickupSlotDays(r.data, Date.now());
       if (days) {
         const firstDay = days.findIndex((d) => d.slots.length > 0);
@@ -174,14 +180,15 @@ export function useCheckout({
         setNotice("Выберите будущее время");
         return;
       }
-      if (!paymentOptions(r.data.pickup.payment_methods).some((m) => m.code === payment))
+      if (!checkoutPayments(r.data.pickup).some((m) => m.code === payment))
         throw new ApiError(409, null);
       const owner = ensureOwner(slug, "pickup", freshOwner);
       const data = await createOperation<PickupOrder>(slug, "pickup", owner, {
         name: String(form.get("name")).trim(),
         phone: String(form.get("phone")).trim(),
         pickup_at,
-        payment_method: payment,
+        // kaspi_qr / halyk_qr as they are; an invoice as payment_method "remote" + payment_bank.
+        ...paymentFields(payment),
         expected_discount_percent: String(r.data.pickup.discount_percent),
         comment,
         items: r.lines.map((l) => ({

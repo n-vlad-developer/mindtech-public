@@ -1,4 +1,4 @@
-import type { RawPaymentMethod } from "../types/public-api";
+import type { PickupOptions, PickupOrder, RawPaymentMethod } from "../types/public-api";
 
 export interface PaymentOption {
   code: string;
@@ -32,4 +32,46 @@ export function paymentOptions(
     if (option?.code && !options.some((o) => o.code === option.code)) options.push(option);
   }
   return options;
+}
+
+/** Paid at the counter: not offered for new orders once the backend sends payment_options. */
+const AT_PICKUP = new Set(["card", "cash"]);
+
+/**
+ * What a guest can pay a new order with. The current backend sends pickup.payment_options
+ * (kaspi_qr, halyk_qr: a payment link; remote_kaspi, remote_halyk: an invoice in the bank
+ * app). An older backend sends only payment_methods (card, cash), used as they are.
+ */
+export function checkoutPayments(
+  pickup: Pick<PickupOptions, "payment_methods" | "payment_options">,
+): PaymentOption[] {
+  if (Array.isArray(pickup.payment_options))
+    return paymentOptions(pickup.payment_options).filter((o) => !AT_PICKUP.has(o.code));
+  return paymentOptions(pickup.payment_methods);
+}
+
+/** The bank of a remote invoice ("remote_kaspi" → "kaspi"); "" for any other code. */
+export const remoteBank = (code: string) =>
+  /^remote_[a-z0-9]+$/i.test(code) ? code.slice("remote_".length).toLowerCase() : "";
+
+/** The payment fields of a new order: a remote invoice goes as method "remote" plus the bank. */
+export function paymentFields(code: string) {
+  const bank = remoteBank(code);
+  return bank ? { payment_method: "remote", payment_bank: bank } : { payment_method: code };
+}
+
+/** Bank name for the guest: Kaspi, Halyk, otherwise the code capitalised. */
+export const bankName = (bank: string) =>
+  bank === "kaspi"
+    ? "Kaspi"
+    : bank === "halyk"
+      ? "Halyk"
+      : bank.charAt(0).toUpperCase() + bank.slice(1);
+
+/** How an existing order is paid, from current/status (older orders: card or cash). */
+export function orderPayment(order: PickupOrder) {
+  const code = order.payment_method_code || order.payment_method || "";
+  const bank = (order.payment_bank || remoteBank(code)).toLowerCase();
+  const remote = code === "remote" || Boolean(remoteBank(code));
+  return { code, bank, remote };
 }

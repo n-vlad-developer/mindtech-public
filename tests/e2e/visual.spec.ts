@@ -18,6 +18,9 @@ async function ready(page: Page) {
   await page.mouse.move(0, 0);
 }
 
+// Instant scrolling (the booking list scrolls to the found tables): the same final view every run.
+test.use({ reducedMotion: "reduce" });
+
 test.describe("Скриншоты @visual", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(NOW);

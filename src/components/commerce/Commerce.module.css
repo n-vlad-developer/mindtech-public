@@ -2447,6 +2447,152 @@ img.foodPhoto[data-loaded="fresh"] {
   border-color: var(--q1-accent);
   color: #10140a;
 }
+/* An odd last option (e.g. the bank invoice after two QR links) takes the whole row. */
+.paymentGroup > div > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.paymentName small {
+  display: block;
+  margin-top: 2px;
+  color: var(--q1-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.paymentMark[data-bank="kaspi"] {
+  overflow: hidden;
+  background: #f14635;
+}
+.paymentMark[data-bank="halyk"] {
+  padding: 5px;
+  background: #fff;
+}
+
+/* Bank of the invoice: a compact segmented choice under the options. */
+.paymentGroup > .bankChoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--q1-line);
+  border-radius: 16px;
+  background: #ffffff04;
+  animation: bankIn 0.28s var(--ease-out);
+}
+.bankChoice > span {
+  color: var(--q1-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.paymentGroup .bankChoice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.paymentGroup .bankChoice button {
+  flex: 1 1 130px;
+  min-height: 52px;
+  padding: 8px 14px 8px 8px;
+  gap: 10px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.bankChoice .paymentMark {
+  flex-basis: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.bankChoice [data-bank="halyk"] .paymentMark {
+  padding: 4px;
+}
+.paymentHint {
+  margin: 12px 2px 0;
+  color: var(--q1-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+@keyframes bankIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* How the order is paid: bank mark, method, what to do; a status chip for an invoice. */
+.orderPayment {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--q1-line);
+  border-radius: 18px;
+  background: #ffffff05;
+}
+.orderPayment .paymentMark {
+  flex: 0 0 44px;
+  height: 44px;
+}
+.orderPayment > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.orderPayment small {
+  color: var(--q1-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.orderPayment strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.orderPayment p {
+  margin: 4px 0 0;
+  color: var(--q1-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.paymentState {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid rgb(245 184 61 / 0.4);
+  border-radius: 999px;
+  background: rgb(245 184 61 / 0.1);
+  color: #f5b83d;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.paymentState[data-ready] {
+  border-color: var(--q1-accent-line);
+  background: var(--q1-accent-soft);
+  color: var(--q1-accent);
+}
+@media (max-width: 480px) {
+  .orderPayment {
+    flex-wrap: wrap;
+  }
+  .orderPayment > div {
+    flex-basis: calc(100% - 58px);
+  }
+  .paymentState {
+    margin-left: 58px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bankChoice {
+    animation: none;
+  }
+}
 .orderModal[open] {
   display: flex;
   flex-direction: column;

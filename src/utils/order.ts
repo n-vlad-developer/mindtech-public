@@ -48,17 +48,18 @@ export function newOwnerKey(): string {
   ).join("");
 }
 /**
- * Pickup cancel rule (product decision): more than 24 hours before pickup any open order can
- * be cancelled, accepted ones included; closer than that it is being prepared for the day,
- * so only an order the venue has not accepted yet, and only if the server allows it.
- * The server's can_cancel is not trusted for the 24-hour window: it says no once an order is
- * accepted, which hid the button on orders days ahead.
+ * Pickup cancel rule (product decision, applied by the backend in can_cancel): more than
+ * 24 hours before pickup any open order can be cancelled, accepted ones included; closer
+ * than that it is being prepared for the day, so only one the venue has not accepted yet.
  */
 export const ACCEPTED_CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const pickupCancellable = (order: PickupOrder, now: number) =>
-  !pickupTerminal(order.status) &&
-  (Date.parse(order.pickup_at) - now > ACCEPTED_CANCEL_WINDOW_MS ||
-    (order.status === "submitted" && order.can_cancel));
+export const pickupCancellable = (order: PickupOrder) =>
+  !pickupTerminal(order.status) && order.can_cancel === true;
+/** An accepted order the 24-hour rule keeps: the panel says why there is no cancel button. */
+export const pickupTooLateToCancel = (order: PickupOrder, now: number) =>
+  order.status === "accepted" &&
+  !pickupCancellable(order) &&
+  Date.parse(order.pickup_at) - now <= ACCEPTED_CANCEL_WINDOW_MS;
 export const pickupTerminal = (status: string) => ["collected", "cancelled"].includes(status);
 export const reservationTerminal = (status: string) =>
   ["completed", "declined", "cancelled"].includes(status);

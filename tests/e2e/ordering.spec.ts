@@ -142,8 +142,8 @@ test.describe("Самовывоз", () => {
       body: JSON.stringify({
         ...pickupCurrent,
         status: "accepted",
-        // As the backend answers for accepted orders; the 24-hour rule decides instead.
-        can_cancel: false,
+        // The backend applies the 24-hour rule in can_cancel.
+        can_cancel: hoursAhead > 24,
         pickup_at: new Date(Date.now() + hoursAhead * 3600000).toISOString(),
       }),
     });
@@ -200,6 +200,118 @@ test.describe("Самовывоз", () => {
     await dialog.getByRole("button", { name: "Открыть меню «Demo Kitchen»" }).click();
     await expect(page).toHaveURL(/\/q1-demo\/$/);
     await expect(page.locator("dialog[open]")).toHaveCount(0);
+  });
+
+  test("оплата: QR-ссылки и счёт в приложение банка, без наличных и карты", async ({ page }) => {
+    // The current backend: payment_options (card and cash are still in payment_methods).
+    await page.route(/\/api\/guest\/public\/q1-demo\/\?/, async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      data.pickup.payment_options = [
+        { code: "kaspi_qr", label: "Kaspi QR" },
+        { code: "halyk_qr", label: "Halyk QR" },
+        { code: "remote_kaspi" },
+        { code: "remote_halyk" },
+        { code: "cash", label: "Наличными" },
+      ];
+      await route.fulfill({ response, json: data });
+    });
+    await openVenue(page);
+    await addTea(page);
+    await page.getByRole("button", { name: /^Корзина:/ }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "К оформлению" }).click();
+
+    const payments = dialog.getByRole("group", { name: "Способ оплаты" });
+    await expect(payments.getByRole("button", { name: "Kaspi QR" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(payments.getByRole("button", { name: "Halyk QR" })).toBeVisible();
+    await expect(payments.getByRole("button", { name: /Наличными|Картой/ })).toHaveCount(0);
+
+    // Two invoice banks are one choice, then the bank.
+    await payments.getByRole("button", { name: /Счёт в приложение банка/ }).click();
+    const banks = dialog.getByRole("group", { name: "Банк для счёта" });
+    await expect(banks.getByRole("button", { name: "Kaspi" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await banks.getByRole("button", { name: "Halyk" }).click();
+    await expect(dialog.getByText(/счёт в приложение Halyk на ваш номер/)).toBeVisible();
+
+    await fillContacts(page);
+    const sent = page.waitForRequest(
+      (r) => r.method() === "POST" && /\/pickup\/$/.test(new URL(r.url()).pathname),
+    );
+    await dialog.getByRole("button", { name: "Подтвердить заказ" }).click();
+    const body = (await sent).postDataJSON();
+    expect(body.payment_method).toBe("remote");
+    expect(body.payment_bank).toBe("halyk");
+
+    // The order: the venue issues the invoice by hand; no payment link.
+    const payment = dialog.getByRole("region", { name: "Оплата" });
+    await expect(payment.getByText("Счёт в Halyk")).toBeVisible();
+    await expect(payment.getByText("Ждём счёт")).toBeVisible();
+    await expect(
+      payment.getByText(/на номер \+7 \(\d{3}\) \d{3} \d{2}-\d{2} на сумму 202,5/),
+    ).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /Перейти к оплате/ })).toHaveCount(0);
+  });
+
+  test("оплата: счёт выставлен (payment_ready) — без ссылки, с подсказкой", async ({ page }) => {
+    await page.route("**/api/guest/public/q1-demo/pickup/current/", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...pickupCurrent,
+          status: "accepted",
+          payment_method: "remote",
+          payment_method_code: "remote_kaspi",
+          payment_bank: "kaspi",
+          payment_ready: true,
+          payment_url: null,
+        }),
+      }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("mindtech.pickup.v1:http://127.0.0.1:18300:q1-demo", "a".repeat(64)),
+    );
+    await page.goto("/q1-demo/order");
+    const payment = page.locator("dialog[open]").getByRole("region", { name: "Оплата" });
+    await expect(payment.getByText("Счёт выставлен в Kaspi")).toBeVisible();
+    await expect(payment.getByText("Счёт выставлен", { exact: true })).toBeVisible();
+    await expect(
+      payment.getByText(/Откройте приложение Kaspi и оплатите счёт на 630/),
+    ).toBeVisible();
+  });
+
+  test("отказ в отмене: причина от сервера в уведомлении", async ({ page }) => {
+    await page.route("**/api/guest/public/q1-demo/pickup/current/", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ...pickupCurrent, status: "accepted", can_cancel: true }),
+      }),
+    );
+    await page.route("**/api/guest/public/q1-demo/pickup/cancel/", (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Заказ уже готовится" }),
+      }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("mindtech.pickup.v1:http://127.0.0.1:18300:q1-demo", "a".repeat(64)),
+    );
+    await page.goto("/q1-demo/order");
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "Отменить заказ" }).click();
+    await dialog.getByRole("button", { name: "Да, отменить" }).click();
+    const notices = page.locator("[popover]");
+    await expect(notices.getByText("Не удалось отменить заказ")).toBeVisible();
+    await expect(notices.getByText("Заказ уже готовится")).toBeVisible();
   });
 
   test("409 при создании заказа: понятное сообщение", async ({ page }) => {

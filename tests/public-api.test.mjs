@@ -17,7 +17,8 @@ const { translateBackendText } = await server.ssrLoadModule("/src/i18n/backend-d
 const { venueCover } = await server.ssrLoadModule("/src/utils/venueCover.ts");
 const phone = await server.ssrLoadModule("/src/utils/phone.ts");
 const { searchRestaurants } = await server.ssrLoadModule("/src/utils/searchRestaurants.ts");
-const { paymentOptions } = await server.ssrLoadModule("/src/utils/payment.ts");
+const payment = await server.ssrLoadModule("/src/utils/payment.ts");
+const { paymentOptions } = payment;
 const memory = new Map();
 globalThis.localStorage = {
   getItem: (k) => memory.get(k) ?? null,
@@ -232,22 +233,77 @@ test("payment methods: plain codes (live) and objects with labels (backend task 
   assert.deepEqual(paymentOptions({ code: "card" }), []);
 });
 
-test("pickup cancel: open orders until 24 hours before pickup, then only unaccepted ones", () => {
+test("pickup cancel: the backend decides (can_cancel); the panel explains the 24-hour rule", () => {
   const now = Date.parse("2026-12-11T12:00:00+05:00");
   const order = (status, hoursAhead, can_cancel = true) => ({
     status,
     can_cancel,
     pickup_at: new Date(now + hoursAhead * 3600000).toISOString(),
   });
-  assert.equal(math.pickupCancellable(order("submitted", 2), now), true);
-  assert.equal(math.pickupCancellable(order("accepted", 30), now), true);
-  // The server says no once an order is accepted; days ahead it can still be cancelled.
-  assert.equal(math.pickupCancellable(order("accepted", 37, false), now), true);
-  assert.equal(math.pickupCancellable(order("accepted", 24), now), false);
-  assert.equal(math.pickupCancellable(order("accepted", 3), now), false);
-  // Inside the window an unaccepted order follows the server.
-  assert.equal(math.pickupCancellable(order("submitted", 3, false), now), false);
-  // Finished orders never.
-  assert.equal(math.pickupCancellable(order("collected", 30), now), false);
-  assert.equal(math.pickupCancellable(order("cancelled", 30), now), false);
+  assert.equal(math.pickupCancellable(order("submitted", 2)), true);
+  assert.equal(math.pickupCancellable(order("accepted", 30)), true);
+  assert.equal(math.pickupCancellable(order("accepted", 37, false)), false);
+  assert.equal(math.pickupCancellable(order("submitted", 3, false)), false);
+  // Finished orders never, whatever the flag says.
+  assert.equal(math.pickupCancellable(order("collected", 30)), false);
+  assert.equal(math.pickupCancellable(order("cancelled", 30)), false);
+  // "Too late" only for an accepted order the backend keeps inside the window.
+  assert.equal(math.pickupTooLateToCancel(order("accepted", 3, false), now), true);
+  assert.equal(math.pickupTooLateToCancel(order("accepted", 24, false), now), true);
+  assert.equal(math.pickupTooLateToCancel(order("accepted", 30, false), now), false);
+  assert.equal(math.pickupTooLateToCancel(order("accepted", 3, true), now), false);
+  assert.equal(math.pickupTooLateToCancel(order("submitted", 3, false), now), false);
+});
+
+test("pickup payment: payment_options without card and cash, invoices as remote + bank", () => {
+  // Current backend: payment_options wins; card and cash are no longer offered.
+  assert.deepEqual(
+    payment
+      .checkoutPayments({
+        payment_methods: ["card", "cash"],
+        payment_options: [
+          { code: "kaspi_qr", label: "Kaspi QR" },
+          "remote_kaspi",
+          { code: "remote_halyk", label: null },
+          "cash",
+          { code: "card" },
+        ],
+      })
+      .map((o) => o.code),
+    ["kaspi_qr", "remote_kaspi", "remote_halyk"],
+  );
+  // Older backend: payment_methods as they are.
+  assert.deepEqual(
+    payment.checkoutPayments({ payment_methods: ["card", "cash"] }).map((o) => o.code),
+    ["card", "cash"],
+  );
+  assert.deepEqual(payment.checkoutPayments({ payment_methods: [], payment_options: [] }), []);
+
+  assert.equal(payment.remoteBank("remote_kaspi"), "kaspi");
+  assert.equal(payment.remoteBank("remote_Halyk"), "halyk");
+  assert.equal(payment.remoteBank("kaspi_qr"), "");
+  assert.equal(payment.remoteBank("remote_"), "");
+  assert.deepEqual(payment.paymentFields("remote_halyk"), {
+    payment_method: "remote",
+    payment_bank: "halyk",
+  });
+  assert.deepEqual(payment.paymentFields("kaspi_qr"), { payment_method: "kaspi_qr" });
+
+  const paid = (fields) => payment.orderPayment({ payment_method: "", ...fields });
+  assert.deepEqual(paid({ payment_method_code: "remote_kaspi", payment_bank: "kaspi" }), {
+    code: "remote_kaspi",
+    bank: "kaspi",
+    remote: true,
+  });
+  assert.deepEqual(paid({ payment_method: "remote", payment_bank: "Halyk" }), {
+    code: "remote",
+    bank: "halyk",
+    remote: true,
+  });
+  assert.deepEqual(paid({ payment_method_code: "halyk_qr" }), {
+    code: "halyk_qr",
+    bank: "",
+    remote: false,
+  });
+  assert.deepEqual(paid({ payment_method: "cash" }), { code: "cash", bank: "", remote: false });
 });

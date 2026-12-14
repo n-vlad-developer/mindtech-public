@@ -15,3 +15,10 @@ export function errorText(e: unknown): TextKey {
   }
   return FAILED;
 }
+
+/** The backend's own explanation of a refusal ({"detail": "..."}), shown as it is. */
+export function apiDetail(e: unknown): string {
+  if (!(e instanceof ApiError) || !e.body || typeof e.body !== "object") return "";
+  const detail = (e.body as { detail?: unknown }).detail;
+  return typeof detail === "string" ? detail.trim().slice(0, 300) : "";
+}

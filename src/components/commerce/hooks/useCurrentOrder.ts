@@ -7,13 +7,15 @@ import { getCurrentPickup } from "../../../services/orders.service";
 import { toast } from "../../../services/toast";
 import type { PickupOrder } from "../../../types/public-api";
 import { pickupTerminal } from "../../../utils/order";
+import { bankName, orderPayment } from "../../../utils/payment";
 
-type Seen = { id: number; status: string; kitchen: boolean; payment: boolean };
+type Seen = { id: number; status: string; kitchen: boolean; payment: boolean; invoice: boolean };
 const seenOf = (o: PickupOrder): Seen => ({
   id: o.order.id,
   status: o.status,
   kitchen: o.kitchen_confirmed,
   payment: Boolean(o.payment_url),
+  invoice: o.payment_ready === true,
 });
 
 /** Notices for what the venue changed since the last read; the guest's own actions announce themselves. */
@@ -37,6 +39,14 @@ function announce(before: Seen, next: PickupOrder) {
   if (!before.payment && next.payment_url)
     toast.info("Можно оплатить заказ", {
       text: "Откройте «Мои заказы», чтобы перейти к оплате.",
+    });
+  // A remote invoice has no link: the venue marks it issued, the guest pays in the bank app.
+  const { remote, bank } = orderPayment(next);
+  if (remote && !before.invoice && next.payment_ready === true && !pickupTerminal(next.status))
+    toast.info("Счёт выставлен в {bank}", {
+      params: { bank: bankName(bank) },
+      text: "Откройте приложение {bank} и оплатите заказ.",
+      duration: 9000,
     });
 }
 
