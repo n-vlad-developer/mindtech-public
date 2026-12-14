@@ -58,7 +58,8 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
   // A reservation here comes first, then one at another venue, then booking a table here.
   const activeHere = Boolean(reservation && !reservationTerminal(reservation.status));
   const bookedElsewhere = savedBooking && savedBooking !== slug ? savedBooking : "";
-  const canBookHere = Boolean(slug && (boot?.features.reservations_enabled || reservation));
+  // Booking only while the venue takes it (the backend turns it off without an active shift).
+  const canBookHere = Boolean(slug && boot?.features.reservations_enabled === true);
   const booking = activeHere
     ? { mine: true, open: openBooking }
     : bookedElsewhere
@@ -91,7 +92,10 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
 
   // Outside a venue (the catalog) the cart filled at a venue stays in reach until it is empty.
   const kept = slug ? null : readSavedCart();
-  const keptVenue = kept ? venues?.find((v) => v.slug === kept.slug) : undefined;
+  // Only while that venue takes orders right now; otherwise the cart waits out of sight.
+  const keptVenue = kept
+    ? venues?.find((v) => v.slug === kept.slug && v.pickupAvailable)
+    : undefined;
   const keptCart =
     kept && keptVenue
       ? (() => {
@@ -163,8 +167,7 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
               <b className={s.bump}>{keptCart.count}</b>
             </button>
           )}
-          <LanguageSelect />
-          {/* Always there once the guest has a reservation, and on venues that take bookings. */}
+          {/* A reservation in progress (here or elsewhere), or booking while the venue takes it. */}
           {booking && (
             <button
               className={s.account}
@@ -196,6 +199,8 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
               </span>
             </button>
           )}
+          {/* The language switch is always the last, rightmost button. */}
+          <LanguageSelect />
         </div>
       </div>
       {thereOpen && (

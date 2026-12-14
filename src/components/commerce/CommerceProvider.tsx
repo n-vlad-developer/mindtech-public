@@ -65,6 +65,7 @@ export function CommerceProvider({ slug, children }: { slug: string; children: R
   const canOrder =
     boot?.mode === "pickup" &&
     boot.pickup.available === true &&
+    boot.features.ordering_enabled !== false &&
     boot.features.cart_enabled !== false;
   const currency =
     cart.lines[0]?.item.currency ||

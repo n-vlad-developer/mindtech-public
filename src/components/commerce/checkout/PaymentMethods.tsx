@@ -1,7 +1,7 @@
 import { Banknote, Check, CreditCard, Landmark, QrCode } from "lucide-react";
 import { useT, type TextKey } from "../../../i18n/strings";
 import { mediaUrl } from "../../../services/api";
-import { bankName, remoteBank, type PaymentOption } from "../../../utils/payment";
+import { bankName, qrName, remoteBank, type PaymentOption } from "../../../utils/payment";
 import { BANK_LOGOS } from "./banks";
 import s from "../Commerce.module.css";
 
@@ -17,7 +17,8 @@ function describe({ code, label, logo }: PaymentOption) {
     if (name.includes(bank))
       return {
         bank,
-        label: label ?? `${bankName(bank)}${qr ? " QR" : ""}`,
+        // Payment links carry our own name (Kaspi Рестораны), not the backend's "Kaspi QR".
+        label: qr ? qrName(bank) : (label ?? bankName(bank)),
         logo: own ?? BANK_LOGOS[bank],
       };
   return { bank: code, label, logo: own };

@@ -45,6 +45,8 @@ export function MenuPage({ query }: { query: string }) {
     slug,
     reservation,
   } = useCommerce();
+  const activeReservation =
+    reservation && !reservationTerminal(reservation.status) ? reservation : null;
   const tr = useT();
   const content = useContent();
   const cover = boot ? venueCover(boot.venue) : "";
@@ -213,12 +215,11 @@ export function MenuPage({ query }: { query: string }) {
           <Star size={17} />
           {tr("Оценить заведение")}
         </button>
-        {(boot.features.reservations_enabled || reservation) && (
+        {/* Booking while the venue takes it (active shift); a reservation in progress stays reachable. */}
+        {(boot.features.reservations_enabled || activeReservation) && (
           <button className={s.secondary} onClick={openBooking}>
             <CalendarDays size={18} />
-            {reservation && !reservationTerminal(reservation.status)
-              ? `${tr("Моя бронь")} #${reservation.id}`
-              : tr("Бронь стола")}
+            {activeReservation ? `${tr("Моя бронь")} #${activeReservation.id}` : tr("Бронь стола")}
           </button>
         )}
         {order && (

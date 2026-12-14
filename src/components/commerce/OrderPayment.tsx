@@ -4,7 +4,7 @@ import { useT, type TextKey } from "../../i18n/strings";
 import type { PickupOrder } from "../../types/public-api";
 import { pickupTerminal } from "../../utils/order";
 import { formatPhone, phoneDigits } from "../../utils/phone";
-import { bankName, orderPayment } from "../../utils/payment";
+import { bankName, orderPayment, qrName } from "../../utils/payment";
 import { BANK_LOGOS } from "./checkout/banks";
 import s from "./Commerce.module.css";
 
@@ -43,7 +43,7 @@ export function OrderPayment({ order }: { order: PickupOrder }) {
       state = { label: ready ? "Счёт выставлен" : "Ждём счёт", ready };
     }
   } else if (qrBank) {
-    title = `${bankName(qrBank)} QR`;
+    title = qrName(qrBank);
     if (!done)
       text = order.payment_url
         ? "Нажмите «Перейти к оплате», чтобы оплатить заказ."

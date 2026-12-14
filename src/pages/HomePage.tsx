@@ -271,7 +271,8 @@ function ContinueCart({ venues }: { venues: Restaurant[] | null }) {
     const cart = readSavedCart();
     return { slug: cart?.slug ?? "", count: cart?.lines.reduce((n, line) => n + line.qty, 0) ?? 0 };
   });
-  const venue = venues?.find((v) => v.slug === saved.slug);
+  // Only while that venue takes orders right now.
+  const venue = venues?.find((v) => v.slug === saved.slug && v.pickupAvailable);
   if (!venue || saved.count === 0) return null;
   return (
     <a className={s.continueCart} href={venue.menuUrl}>

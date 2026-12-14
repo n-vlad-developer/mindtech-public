@@ -68,6 +68,10 @@ export const bankName = (bank: string) =>
       ? "Halyk"
       : bank.charAt(0).toUpperCase() + bank.slice(1);
 
+/** A payment-link method by its bank: Kaspi is "Kaspi Рестораны" (the product), others "<Bank> QR". */
+export const qrName = (bank: string) =>
+  bank === "kaspi" ? "Kaspi Рестораны" : `${bankName(bank)} QR`;
+
 /** How an existing order is paid, from current/status (older orders: card or cash). */
 export function orderPayment(order: PickupOrder) {
   const code = order.payment_method_code || order.payment_method || "";

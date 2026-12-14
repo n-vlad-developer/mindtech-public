@@ -1,5 +1,16 @@
 import { addTea, expect, fillContacts, openVenue, test } from "./test";
+import type { Page } from "@playwright/test";
 import pickupCurrent from "../fixtures/pickup-current.json" with { type: "json" };
+
+/** Catalog with pickup on or off at every venue (the fixture has it off). */
+async function catalogPickup(page: Page, available: boolean) {
+  await page.route("**/api/guest/public/?*", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const venue of data.venues) venue.pickup = { ...venue.pickup, available };
+    await route.fulfill({ response, json: data });
+  });
+}
 
 test.describe("Меню и корзина", () => {
   test("меню: вкладки, категории, обязательные добавки", async ({ page }) => {
@@ -59,6 +70,7 @@ test.describe("Меню и корзина", () => {
   });
 
   test("корзина сохраняется после перезагрузки", async ({ page }) => {
+    await catalogPickup(page, true);
     await openVenue(page);
     await addTea(page);
     await page.reload();
@@ -114,6 +126,7 @@ test.describe("Самовывоз", () => {
   });
 
   test("корзина заведения видна в шапке каталога, пока она не пуста", async ({ page }) => {
+    await catalogPickup(page, true);
     await openVenue(page);
     await addTea(page);
     await page.goto("/");
@@ -223,7 +236,8 @@ test.describe("Самовывоз", () => {
     await dialog.getByRole("button", { name: "К оформлению" }).click();
 
     const payments = dialog.getByRole("group", { name: "Способ оплаты" });
-    await expect(payments.getByRole("button", { name: "Kaspi QR" })).toHaveAttribute(
+    // Kaspi's payment link goes by its product name, whatever the backend label says.
+    await expect(payments.getByRole("button", { name: "Kaspi Рестораны" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -312,6 +326,42 @@ test.describe("Самовывоз", () => {
     const notices = page.locator("[popover]");
     await expect(notices.getByText("Не удалось отменить заказ")).toBeVisible();
     await expect(notices.getByText("Заказ уже готовится")).toBeVisible();
+  });
+
+  test("шапка: язык справа; бронь и корзина только когда заведение их принимает", async ({
+    page,
+  }) => {
+    const header = page.locator("header");
+    const language = header.getByRole("button", { name: /^Выбрать язык/ });
+    // Language is the last button, with booking and cart on.
+    await openVenue(page);
+    await addTea(page);
+    await expect(header.getByRole("button", { name: "Бронь стола" })).toBeVisible();
+    await expect(header.locator("button").last()).toHaveAttribute("aria-label", /^Выбрать язык/);
+    await expect(language).toBeVisible();
+
+    // No shift: the backend turns booking and ordering off; the buttons go.
+    await page.route(/\/api\/guest\/public\/q1-demo\/\?/, async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      data.mode = "view_only";
+      data.pickup.available = false;
+      data.pickup.reason = "no_admin";
+      data.features.reservations_enabled = false;
+      data.features.ordering_enabled = false;
+      await route.fulfill({ response, json: data });
+    });
+    await page.reload();
+    await expect(page.getByText("Меню доступно для просмотра")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Бронь стола" })).toHaveCount(0);
+    await expect(header.getByRole("button", { name: /^Корзина:/ })).toHaveCount(0);
+
+    // The catalog keeps the cart out of sight while that venue does not take orders.
+    await catalogPickup(page, false);
+    await page.goto("/");
+    await expect(page.locator("#catalog-title")).toBeVisible();
+    await expect(header.getByRole("button", { name: /^Ваша корзина/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Ваша корзина в/ })).toHaveCount(0);
   });
 
   test("409 при создании заказа: понятное сообщение", async ({ page }) => {
