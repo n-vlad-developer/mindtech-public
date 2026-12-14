@@ -17,12 +17,8 @@ import { useMoney } from "../../i18n/money";
 import { cancelPickup } from "../../services/orders.service";
 import { toast } from "../../services/toast";
 import { readOwner } from "../../services/operations";
-import {
-  pickupCancellable,
-  pickupTerminal,
-  pickupTooLateToCancel,
-  safeLink,
-} from "../../utils/order";
+import { pickupCancellable, pickupTerminal, pickupTooLateToCancel } from "../../utils/order";
+import { paymentLink } from "../../utils/payment";
 import { apiDetail } from "./checkout/errors";
 import { OrderPayment } from "./OrderPayment";
 import type { PickupOrder } from "../../types/public-api";
@@ -110,7 +106,7 @@ export function OrderPanel({
         timeZone: venue.timezone,
       }).format(new Date(order.pickup_at))
     : "";
-  const payment = safeLink(order?.payment_url);
+  const payment = order ? paymentLink(order) : "";
   return (
     <Modal title={tr("Мои заказы")} onClose={close} className={s.orderModal}>
       <div className={`${s.cartContent} ${s.orderScroll}`}>

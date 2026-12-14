@@ -30,6 +30,7 @@ export function CheckoutForm({ boot, checkout }: { boot: Bootstrap; checkout: Ch
           <ContactFields />
           <PickupTimeField
             boot={boot}
+            serverDays={checkout.slotDays}
             value={checkout.time}
             onChange={checkout.setTime}
             day={checkout.pickupDay}

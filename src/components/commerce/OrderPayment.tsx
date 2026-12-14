@@ -4,7 +4,7 @@ import { useT, type TextKey } from "../../i18n/strings";
 import type { PickupOrder } from "../../types/public-api";
 import { pickupTerminal } from "../../utils/order";
 import { formatPhone, phoneDigits } from "../../utils/phone";
-import { bankName, orderPayment, qrName } from "../../utils/payment";
+import { bankName, orderPayment, paymentLink, qrName } from "../../utils/payment";
 import { BANK_LOGOS } from "./checkout/banks";
 import s from "./Commerce.module.css";
 
@@ -12,7 +12,8 @@ import s from "./Commerce.module.css";
  * How the order is paid, in the order panel.
  * - Invoice in the bank app (remote): the venue issues it by hand to the guest's phone for the
  *   order total; payment_ready says it has been issued (not that it is paid). No link.
- * - Kaspi QR / Halyk QR: the payment link (payment_url) opens from the footer once it exists.
+ * - Kaspi / Halyk Рестораны: the payment link opens from the footer once it is ready
+ *   (payment_ready and an HTTPS payment_url).
  * - Older orders: card or cash at pickup.
  * Instructions disappear once the order is collected; nothing is shown for a cancelled one.
  */
@@ -40,12 +41,12 @@ export function OrderPayment({ order }: { order: PickupOrder }) {
       text = ready
         ? "Откройте приложение {bank} и оплатите счёт на {total}."
         : "Заведение выставит счёт на номер {phone} на сумму {total}. Оплатите его в приложении {bank}.";
-      state = { label: ready ? "Счёт выставлен" : "Ждём счёт", ready };
+      state = { label: ready ? "Счёт выставлен" : "Ожидайте счёт", ready };
     }
   } else if (qrBank) {
     title = qrName(qrBank);
     if (!done)
-      text = order.payment_url
+      text = paymentLink(order)
         ? "Нажмите «Перейти к оплате», чтобы оплатить заказ."
         : "Ссылка на оплату появится здесь, когда заведение её подготовит.";
   } else if (code === "card") title = tr("Картой при получении");

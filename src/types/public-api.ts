@@ -5,13 +5,8 @@ export type RawPaymentMethod =
 export interface PickupOptions {
   available: boolean;
   reason: string | null;
+  /** Read through checkoutPayments: kaspi_qr, halyk_qr, remote_kaspi, remote_halyk. */
   payment_methods: RawPaymentMethod[];
-  /**
-   * Payment for new orders (checkoutPayments): kaspi_qr and halyk_qr are payment links,
-   * remote_kaspi and remote_halyk an invoice the venue issues in the bank app. Without it
-   * (older backend) payment_methods is used.
-   */
-  payment_options?: RawPaymentMethod[];
   discount_percent: number | string;
   timezone: string;
   /** Venue pickup settings (test backend); see pickupSettings for the fallbacks. */
@@ -77,6 +72,8 @@ export interface Item {
   has_modifiers: boolean;
   menu_id: Id;
   category_id: Id;
+  /** Order inside the category (then id). */
+  sort_order?: number;
 }
 export interface Modifier {
   id: Id;

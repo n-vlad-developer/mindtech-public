@@ -6,7 +6,7 @@ import { getBootstrap, getMenu, getModifiers } from "../../../services/menu.serv
 import { createOperation, ensureOwner, readOwner } from "../../../services/operations";
 import { getCurrentPickup } from "../../../services/orders.service";
 import type { Bootstrap, CartLine, Modifier, PickupOrder } from "../../../types/public-api";
-import { checkoutPayments, paymentFields } from "../../../utils/payment";
+import { checkoutPayments } from "../../../utils/payment";
 import {
   lineCents,
   modifierValid,
@@ -15,8 +15,13 @@ import {
   zonedISO,
 } from "../../../utils/order";
 import { preferredSlot } from "../../../utils/slots";
-import { CHANGED, errorText } from "../checkout/errors";
-import { earliestPickup, pickupSlotDays } from "../checkout/pickupSlots";
+import { apiCode, apiProblems, CHANGED, errorText } from "../checkout/errors";
+import {
+  earliestPickup,
+  loadPickupSlots,
+  pickupSlotDays,
+  type ServerSlots,
+} from "../checkout/pickupSlots";
 
 interface CheckoutDeps {
   slug: string;
@@ -48,7 +53,15 @@ export function useCheckout({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [notice, setNotice] = useState<TextKey | "">("");
+  const [notice, setNoticeKey] = useState<TextKey | "">("");
+  /** The backend's own words for a 400 (detail and field messages), shown under the notice. */
+  const [problems, setProblems] = useState("");
+  const setNotice = (key: TextKey | "", detail = "") => {
+    setNoticeKey(key);
+    setProblems(detail);
+  };
+  /** Times from the backend (pickup/slots/); null: computed here for an older backend. */
+  const [serverSlots, setServerSlots] = useState<ServerSlots | null>(null);
   const [comment, setComment] = useState("");
   const [payment, setPayment] = useState("");
   const [time, setTime] = useState("");
@@ -123,12 +136,16 @@ export function useCheckout({
       if (!r.lines.length) return;
       const payments = checkoutPayments(r.data.pickup);
       if (!payments.length) {
+        // Nothing to pay with: no checkout, and fresh data in case the venue changes it.
         setNotice("Сейчас заведение не принимает оплату онлайн");
+        reload();
         return;
       }
       // Keep the guest's choice when they come back to the form; otherwise the first option.
       setPayment((chosen) => (payments.some((m) => m.code === chosen) ? chosen : payments[0].code));
-      const days = pickupSlotDays(r.data, Date.now());
+      const server = await loadPickupSlots(slug, r.data, Date.now());
+      setServerSlots(server);
+      const days = server?.days ?? pickupSlotDays(r.data, Date.now());
       if (days) {
         const firstDay = days.findIndex((d) => d.slots.length > 0);
         setPickupDay(Math.max(0, firstDay));
@@ -175,25 +192,31 @@ export function useCheckout({
         setNotice(CHANGED);
         return;
       }
-      const pickup_at = zonedISO(time, r.data.pickup.timezone);
+      if (!checkoutPayments(r.data.pickup).some((m) => m.code === payment)) {
+        setNotice(payment ? CHANGED : "Выберите способ оплаты");
+        if (payment) setPayment("");
+        return;
+      }
+      // The backend's slot goes as it is; a time computed here is converted from the venue zone.
+      const pickup_at = serverSlots?.startsAt[time] ?? zonedISO(time, r.data.pickup.timezone);
       if (Date.parse(pickup_at) <= Date.now()) {
         setNotice("Выберите будущее время");
         return;
       }
-      if (!checkoutPayments(r.data.pickup).some((m) => m.code === payment))
-        throw new ApiError(409, null);
       const owner = ensureOwner(slug, "pickup", freshOwner);
       const data = await createOperation<PickupOrder>(slug, "pickup", owner, {
         name: String(form.get("name")).trim(),
         phone: String(form.get("phone")).trim(),
         pickup_at,
-        // kaspi_qr / halyk_qr as they are; an invoice as payment_method "remote" + payment_bank.
-        ...paymentFields(payment),
+        // At the root, as the code: kaspi_qr, halyk_qr, remote_kaspi or remote_halyk.
+        payment_method: payment,
         expected_discount_percent: String(r.data.pickup.discount_percent),
         comment,
         items: r.lines.map((l) => ({
           item_id: l.item.id,
           qty: l.qty,
+          // The unit price the guest saw; a different price on the server is a 409.
+          expected_price: l.item.price,
           comment: l.comment,
           modifiers: l.modifiers.map((m) => ({ id: m.id, qty: m.qty })),
         })),
@@ -202,8 +225,15 @@ export function useCheckout({
       setComment("");
       onOrder(data, true);
     } catch (e) {
-      setNotice(errorText(e));
-      if (e instanceof ApiError && e.status === 409) reload();
+      // 400: the backend says what is wrong. 409 (prices, payment, pickup switched off): fresh
+      // data, and the payment is chosen again. 5xx and network: nothing is re-sent by itself.
+      setNotice(errorText(e), e instanceof ApiError && e.status === 400 ? apiProblems(e) : "");
+      if (e instanceof ApiError && e.status === 409) {
+        const code = apiCode(e);
+        if (code === "payment_method_unavailable" || code === "pickup_disabled") setPayment("");
+        if (code === "pickup_disabled") setOpen(false);
+        reload();
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -215,7 +245,10 @@ export function useCheckout({
     setOpen,
     busy,
     notice,
+    problems,
     setNotice,
+    /** Day tabs and times from the backend, when it provides them. */
+    slotDays: serverSlots?.days ?? null,
     comment,
     setComment,
     payment,

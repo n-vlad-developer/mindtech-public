@@ -906,6 +906,13 @@
   font-size: 14px;
   line-height: 1.6;
 }
+/* The backend's own words under a notice (what to fix in the form). */
+.noticeDetail {
+  display: block;
+  margin-top: 6px;
+  color: var(--q1-text-secondary);
+  font-size: 13px;
+}
 .form fieldset {
   border: 0;
   padding: 0;

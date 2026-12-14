@@ -18,6 +18,7 @@ const { venueCover } = await server.ssrLoadModule("/src/utils/venueCover.ts");
 const phone = await server.ssrLoadModule("/src/utils/phone.ts");
 const { searchRestaurants } = await server.ssrLoadModule("/src/utils/searchRestaurants.ts");
 const payment = await server.ssrLoadModule("/src/utils/payment.ts");
+const menu = await server.ssrLoadModule("/src/services/menu.service.ts");
 const { paymentOptions } = payment;
 const memory = new Map();
 globalThis.localStorage = {
@@ -81,20 +82,34 @@ test("lost create response recovers existing order without duplicate POST", asyn
   );
   assert.equal(creates, 1);
 });
-test("uncommitted request retries identical body and owner key", async () => {
+test("a failed create is not re-sent by itself; the next click sends the same key and body", async () => {
   const bodies = [];
   globalThis.fetch = async (path, options) => {
     if (path.includes("/current/")) return Response.json({}, { status: 404 });
     bodies.push(options.body);
     if (bodies.length === 1) throw new TypeError("connection lost before commit");
-    return Response.json({ id: 43 });
+    return Response.json({ id: 43 }, { status: 201 });
   };
-  assert.deepEqual(
-    await operations.createOperation("unit", "reservations", "b".repeat(64), { guests: 2 }),
-    { id: 43 },
-  );
+  const create = () =>
+    operations.createOperation("unit", "reservations", "b".repeat(64), { guests: 2 });
+  await assert.rejects(create(), TypeError);
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(await create(), { id: 43 });
   assert.equal(bodies.length, 2);
   assert.equal(bodies[0], bodies[1]);
+});
+test("5xx does not start an automatic re-create", async () => {
+  let creates = 0;
+  globalThis.fetch = async (path) => {
+    if (path.includes("/current/")) return Response.json({}, { status: 404 });
+    creates++;
+    return Response.json({ detail: "boom" }, { status: 502 });
+  };
+  await assert.rejects(
+    operations.createOperation("unit", "pickup", "d".repeat(64), {}),
+    (e) => e.status === 502,
+  );
+  assert.equal(creates, 1);
 });
 test("conflicts do not blindly retry create", async () => {
   let creates = 0;
@@ -255,39 +270,33 @@ test("pickup cancel: the backend decides (can_cancel); the panel explains the 24
   assert.equal(math.pickupTooLateToCancel(order("submitted", 3, false), now), false);
 });
 
-test("pickup payment: payment_options without card and cash, invoices as remote + bank", () => {
-  // Current backend: payment_options wins; card and cash are no longer offered.
+test("pickup payment: the four known codes from payment_methods, nothing without pickup", () => {
+  const methods = [
+    { code: "remote_kaspi", label: "Удалённая оплата — Kaspi", online: false },
+    { code: "remote_halyk", label: "Удалённая оплата — Halyk" },
+    { code: "kaspi_qr", label: "Kaspi QR", online: false, external_payment: true },
+    "halyk_qr",
+    "cash",
+    { code: "card" },
+    { code: "kaspi" },
+  ];
   assert.deepEqual(
-    payment
-      .checkoutPayments({
-        payment_methods: ["card", "cash"],
-        payment_options: [
-          { code: "kaspi_qr", label: "Kaspi QR" },
-          "remote_kaspi",
-          { code: "remote_halyk", label: null },
-          "cash",
-          { code: "card" },
-        ],
-      })
-      .map((o) => o.code),
-    ["kaspi_qr", "remote_kaspi", "remote_halyk"],
+    payment.checkoutPayments({ available: true, payment_methods: methods }).map((o) => o.code),
+    ["remote_kaspi", "remote_halyk", "kaspi_qr", "halyk_qr"],
   );
-  // Older backend: payment_methods as they are.
+  // online does not hide anything; pickup off hides everything.
+  assert.deepEqual(payment.checkoutPayments({ available: false, payment_methods: methods }), []);
   assert.deepEqual(
-    payment.checkoutPayments({ payment_methods: ["card", "cash"] }).map((o) => o.code),
-    ["card", "cash"],
+    payment.checkoutPayments({ available: true, payment_methods: ["card", "cash"] }),
+    [],
   );
-  assert.deepEqual(payment.checkoutPayments({ payment_methods: [], payment_options: [] }), []);
 
+  assert.equal(payment.qrName("kaspi"), "Kaspi Рестораны");
+  assert.equal(payment.qrName("halyk"), "Halyk Рестораны");
   assert.equal(payment.remoteBank("remote_kaspi"), "kaspi");
   assert.equal(payment.remoteBank("remote_Halyk"), "halyk");
   assert.equal(payment.remoteBank("kaspi_qr"), "");
   assert.equal(payment.remoteBank("remote_"), "");
-  assert.deepEqual(payment.paymentFields("remote_halyk"), {
-    payment_method: "remote",
-    payment_bank: "halyk",
-  });
-  assert.deepEqual(payment.paymentFields("kaspi_qr"), { payment_method: "kaspi_qr" });
 
   const paid = (fields) => payment.orderPayment({ payment_method: "", ...fields });
   assert.deepEqual(paid({ payment_method_code: "remote_kaspi", payment_bank: "kaspi" }), {
@@ -305,5 +314,45 @@ test("pickup payment: payment_options without card and cash, invoices as remote 
     bank: "",
     remote: false,
   });
-  assert.deepEqual(paid({ payment_method: "cash" }), { code: "cash", bank: "", remote: false });
+
+  // The link: ready (payment_ready not false), HTTPS, and never for an invoice.
+  const link = (fields) => payment.paymentLink({ payment_method: "", ...fields });
+  const url = "https://pay.example/1";
+  assert.equal(
+    link({ payment_method_code: "kaspi_qr", payment_ready: true, payment_url: url }),
+    url,
+  );
+  assert.equal(
+    link({ payment_method_code: "kaspi_qr", payment_ready: false, payment_url: url }),
+    "",
+  );
+  assert.equal(
+    link({
+      payment_method_code: "kaspi_qr",
+      payment_ready: true,
+      payment_url: "http://pay.example/1",
+    }),
+    "",
+  );
+  assert.equal(link({ payment_method_code: "kaspi_qr", payment_ready: true, payment_url: "" }), "");
+  assert.equal(
+    link({ payment_method_code: "remote_kaspi", payment_ready: true, payment_url: url }),
+    "",
+  );
+});
+
+test("menu items: by category order, then sort_order, then id", () => {
+  const categories = [{ id: 9 }, { id: 3 }];
+  const items = [
+    { id: 5, category_id: 3, sort_order: 1 },
+    { id: 4, category_id: 9, sort_order: 2 },
+    { id: 2, category_id: 9, sort_order: 1 },
+    { id: 1, category_id: 9, sort_order: 1 },
+    { id: 7, category_id: 99, sort_order: 0 },
+    { id: 6, category_id: 3 },
+  ];
+  assert.deepEqual(
+    menu.sortItems(items, categories).map((i) => i.id),
+    [1, 2, 4, 5, 6, 7],
+  );
 });

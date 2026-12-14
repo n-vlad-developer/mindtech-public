@@ -1,3 +1,5 @@
+import { ApiError } from "../../../services/api";
+import { getPickupSlots } from "../../../services/orders.service";
 import type { Bootstrap, PickupOptions } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
 import { addDays, daySlots, hasSchedule } from "../../../utils/slots";
@@ -40,4 +42,55 @@ export function pickupSlotDays(data: Bootstrap, nowMs: number) {
       slots: daySlots(schedule, date, { step: slotMinutes, beforeClose: 15, earliest }),
     };
   });
+}
+
+export interface SlotDay {
+  date: string;
+  /** Free times, venue wall clock ("YYYY-MM-DDTHH:mm"). */
+  slots: string[];
+}
+
+/** Days with the backend's slots, and each time's exact starts_at for the order. */
+export interface ServerSlots {
+  days: SlotDay[];
+  startsAt: Record<string, string>;
+}
+
+/**
+ * The backend's pickup times (GET pickup/slots/?date=) for today and the next days_ahead days.
+ * The order is sent with the chosen slot's starts_at as it is. An older backend without the
+ * endpoint answers 404: then null, and the times are computed here (pickupSlotDays).
+ */
+export async function loadPickupSlots(
+  slug: string,
+  data: Bootstrap,
+  nowMs: number,
+  signal?: AbortSignal,
+): Promise<ServerSlots | null> {
+  const zone = data.pickup.timezone;
+  const today = wallInput(nowMs, zone).slice(0, 10);
+  const dates = Array.from({ length: pickupSettings(data.pickup).daysAhead + 1 }, (_, i) =>
+    addDays(today, i),
+  );
+  let answers;
+  try {
+    answers = await Promise.all(dates.map((date) => getPickupSlots(slug, date, signal)));
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 405)) return null;
+    throw e;
+  }
+  const startsAt: Record<string, string> = {};
+  const days = dates.map((date, i) => {
+    const slots: string[] = [];
+    for (const slot of Array.isArray(answers[i]?.slots) ? answers[i].slots : []) {
+      const at = Date.parse(slot?.starts_at);
+      if (slot?.available !== true || !Number.isFinite(at)) continue;
+      const wall = wallInput(at, zone);
+      if (!wall.startsWith(date) || startsAt[wall]) continue;
+      startsAt[wall] = slot.starts_at;
+      slots.push(wall);
+    }
+    return { date, slots: slots.sort() };
+  });
+  return { days, startsAt };
 }

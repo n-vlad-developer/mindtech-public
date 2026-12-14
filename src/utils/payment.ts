@@ -34,31 +34,25 @@ export function paymentOptions(
   return options;
 }
 
-/** Paid at the counter: not offered for new orders once the backend sends payment_options. */
-const AT_PICKUP = new Set(["card", "cash"]);
+/** The pickup payments the site offers (public menu contract); anything else is ignored. */
+export const PICKUP_PAYMENTS = new Set(["kaspi_qr", "halyk_qr", "remote_kaspi", "remote_halyk"]);
 
 /**
- * What a guest can pay a new order with. The current backend sends pickup.payment_options
- * (kaspi_qr, halyk_qr: a payment link; remote_kaspi, remote_halyk: an invoice in the bank
- * app). An older backend sends only payment_methods (card, cash), used as they are.
+ * What a guest can pay a new order with: pickup.payment_methods filtered to the four known
+ * codes, and nothing while pickup is not available. kaspi_qr / halyk_qr are payment links
+ * (shown separately); remote_kaspi / remote_halyk an invoice the venue issues in the bank app.
+ * `online` does not decide visibility.
  */
 export function checkoutPayments(
-  pickup: Pick<PickupOptions, "payment_methods" | "payment_options">,
+  pickup: Pick<PickupOptions, "available" | "payment_methods">,
 ): PaymentOption[] {
-  if (Array.isArray(pickup.payment_options))
-    return paymentOptions(pickup.payment_options).filter((o) => !AT_PICKUP.has(o.code));
-  return paymentOptions(pickup.payment_methods);
+  if (pickup.available !== true) return [];
+  return paymentOptions(pickup.payment_methods).filter((o) => PICKUP_PAYMENTS.has(o.code));
 }
 
 /** The bank of a remote invoice ("remote_kaspi" → "kaspi"); "" for any other code. */
 export const remoteBank = (code: string) =>
   /^remote_[a-z0-9]+$/i.test(code) ? code.slice("remote_".length).toLowerCase() : "";
-
-/** The payment fields of a new order: a remote invoice goes as method "remote" plus the bank. */
-export function paymentFields(code: string) {
-  const bank = remoteBank(code);
-  return bank ? { payment_method: "remote", payment_bank: bank } : { payment_method: code };
-}
 
 /** Bank name for the guest: Kaspi, Halyk, otherwise the code capitalised. */
 export const bankName = (bank: string) =>
@@ -68,9 +62,8 @@ export const bankName = (bank: string) =>
       ? "Halyk"
       : bank.charAt(0).toUpperCase() + bank.slice(1);
 
-/** A payment-link method by its bank: Kaspi is "Kaspi Рестораны" (the product), others "<Bank> QR". */
-export const qrName = (bank: string) =>
-  bank === "kaspi" ? "Kaspi Рестораны" : `${bankName(bank)} QR`;
+/** A payment link by its bank: "Kaspi Рестораны", "Halyk Рестораны" (the banks' products). */
+export const qrName = (bank: string) => `${bankName(bank)} Рестораны`;
 
 /** How an existing order is paid, from current/status (older orders: card or cash). */
 export function orderPayment(order: PickupOrder) {
@@ -78,4 +71,18 @@ export function orderPayment(order: PickupOrder) {
   const bank = (order.payment_bank || remoteBank(code)).toLowerCase();
   const remote = code === "remote" || Boolean(remoteBank(code));
   return { code, bank, remote };
+}
+
+/**
+ * The payment link of an order: only for a link method, once the venue has it ready
+ * (payment_ready is not false) and only over HTTPS. Never for a remote invoice.
+ */
+export function paymentLink(order: PickupOrder): string {
+  if (orderPayment(order).remote || order.payment_ready === false) return "";
+  try {
+    const url = new URL(order.payment_url || "");
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
 }

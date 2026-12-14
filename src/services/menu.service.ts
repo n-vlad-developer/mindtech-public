@@ -17,7 +17,21 @@ export async function getMenu(slug: string, menuId: number, locale: Locale, sign
     "items",
     signal,
   );
-  return { categories: meta.categories, items };
+  return { categories: meta.categories, items: sortItems(items, meta.categories) };
+}
+
+/**
+ * Items grouped by category in the menu's category order, and inside each category by
+ * sort_order, then id: equal sort_order numbers of different categories never interleave.
+ */
+export function sortItems(items: Item[], categories: Category[]) {
+  const place = new Map(categories.map((c, i) => [c.id, i]));
+  const rank = (item: Item) => place.get(item.category_id) ?? categories.length;
+  const order = (item: Item) =>
+    typeof item.sort_order === "number" && Number.isFinite(item.sort_order)
+      ? item.sort_order
+      : Number.MAX_SAFE_INTEGER;
+  return [...items].sort((a, b) => rank(a) - rank(b) || order(a) - order(b) || a.id - b.id);
 }
 
 /** Dish search inside one venue (all menus). */

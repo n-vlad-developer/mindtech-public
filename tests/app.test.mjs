@@ -10,7 +10,7 @@ const server = await createServer({
 });
 after(() => server.close());
 const routes = await server.ssrLoadModule("/src/app/routes.ts");
-const { errorText, FAILED, CHANGED } = await server.ssrLoadModule(
+const { errorText, apiProblems, FAILED, CHANGED } = await server.ssrLoadModule(
   "/src/components/commerce/checkout/errors.ts",
 );
 const { ApiError } = await server.ssrLoadModule("/src/services/api.ts");
@@ -39,6 +39,24 @@ test("checkout errors map to the right message", () => {
     "Слишком много запросов. Подождите перед повтором.",
   );
   assert.equal(errorText(new ApiError(400, {})), "Проверьте поля и выбранные добавки.");
+  assert.equal(
+    errorText(new ApiError(409, { code: "payment_method_unavailable" })),
+    "Этот способ оплаты сейчас недоступен. Выберите другой.",
+  );
+  assert.equal(
+    errorText(new ApiError(409, { code: "pickup_disabled" })),
+    "Сейчас заведение не принимает заказы на самовывоз",
+  );
+  assert.equal(
+    apiProblems(
+      new ApiError(400, {
+        detail: "Проверьте заполнение полей.",
+        fields: { phone: ["Неверный номер."], items: "Нет позиций.", name: [] },
+      }),
+    ),
+    "Проверьте заполнение полей. Неверный номер. Нет позиций.",
+  );
+  assert.equal(apiProblems(new ApiError(400, null)), "");
   assert.equal(
     errorText(new Error("storage")),
     "Сохранение в браузере недоступно. Разрешите его для оформления.",

@@ -53,13 +53,13 @@ createServer(async (req, res) => {
     const result = fixture("pickup-current");
     result.order.id = ++sequence;
     result.pickup_at = body.pickup_at;
-    // As the backend answers: an invoice ("remote" + bank) is reported as remote_<bank>.
-    result.payment_method = body.payment_method;
-    result.payment_bank = body.payment_bank || null;
-    result.payment_method_code = body.payment_bank
-      ? `remote_${body.payment_bank}`
-      : body.payment_method;
+    // As the backend answers: the code (also for the remote + payment_bank pair) and the bank.
+    const code = body.payment_bank ? `remote_${body.payment_bank}` : body.payment_method;
+    result.payment_method = code;
+    result.payment_method_code = code;
+    result.payment_bank = code.startsWith("remote_") ? code.slice(7) : null;
     result.payment_ready = false;
+    result.payment_url = null;
     result.order.items = body.items.map((l, i) => ({
       id: i + 1,
       name: "Чай",

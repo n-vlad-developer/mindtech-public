@@ -84,6 +84,7 @@ export function CartPanel({
         {notice && (
           <p className={s.notice} role="alert">
             {tr(notice)}
+            {checkout.problems && <small className={s.noticeDetail}>{checkout.problems}</small>}
           </p>
         )}
         {!canOrder && (

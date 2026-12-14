@@ -7,14 +7,14 @@ import { getCurrentPickup } from "../../../services/orders.service";
 import { toast } from "../../../services/toast";
 import type { PickupOrder } from "../../../types/public-api";
 import { pickupTerminal } from "../../../utils/order";
-import { bankName, orderPayment } from "../../../utils/payment";
+import { bankName, orderPayment, paymentLink } from "../../../utils/payment";
 
 type Seen = { id: number; status: string; kitchen: boolean; payment: boolean; invoice: boolean };
 const seenOf = (o: PickupOrder): Seen => ({
   id: o.order.id,
   status: o.status,
   kitchen: o.kitchen_confirmed,
-  payment: Boolean(o.payment_url),
+  payment: Boolean(paymentLink(o)),
   invoice: o.payment_ready === true,
 });
 
@@ -36,7 +36,7 @@ function announce(before: Seen, next: PickupOrder) {
       });
   }
   if (!before.kitchen && next.kitchen_confirmed) toast("Кухня подтвердила заказ");
-  if (!before.payment && next.payment_url)
+  if (!before.payment && paymentLink(next) && !pickupTerminal(next.status))
     toast.info("Можно оплатить заказ", {
       text: "Откройте «Мои заказы», чтобы перейти к оплате.",
     });

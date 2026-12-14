@@ -91,7 +91,8 @@ test.describe("Самовывоз", () => {
     // Slots: the first available one is preselected, only within opening hours.
     const slots = dialog.getByRole("group", { name: "Выберите время" });
     await expect(slots.locator('[aria-pressed="true"]')).toHaveCount(1);
-    await expect(dialog.getByRole("button", { name: /Картой при получении/ })).toHaveAttribute(
+    // The first payment is preselected; the backend's "Kaspi QR" shows as Kaspi Рестораны.
+    await expect(dialog.getByRole("button", { name: "Kaspi Рестораны" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -215,17 +216,21 @@ test.describe("Самовывоз", () => {
     await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 
-  test("оплата: QR-ссылки и счёт в приложение банка, без наличных и карты", async ({ page }) => {
-    // The current backend: payment_options (card and cash are still in payment_methods).
+  test("оплата: ссылки отдельно, удалённая оплата с выбором банка, код в payment_method", async ({
+    page,
+  }) => {
+    // All four codes plus ones the site ignores (cash, card, the internal "kaspi").
     await page.route(/\/api\/guest\/public\/q1-demo\/\?/, async (route) => {
       const response = await route.fetch();
       const data = await response.json();
-      data.pickup.payment_options = [
-        { code: "kaspi_qr", label: "Kaspi QR" },
-        { code: "halyk_qr", label: "Halyk QR" },
-        { code: "remote_kaspi" },
-        { code: "remote_halyk" },
+      data.pickup.payment_methods = [
+        { code: "remote_kaspi", label: "Удалённая оплата — Kaspi", online: false },
+        { code: "remote_halyk", label: "Удалённая оплата — Halyk", online: false },
+        { code: "kaspi_qr", label: "Kaspi QR", online: false },
+        { code: "halyk_qr", label: "Halyk QR", online: false },
         { code: "cash", label: "Наличными" },
+        "card",
+        "kaspi",
       ];
       await route.fulfill({ response, json: data });
     });
@@ -236,23 +241,29 @@ test.describe("Самовывоз", () => {
     await dialog.getByRole("button", { name: "К оформлению" }).click();
 
     const payments = dialog.getByRole("group", { name: "Способ оплаты" });
-    // Kaspi's payment link goes by its product name, whatever the backend label says.
-    await expect(payments.getByRole("button", { name: "Kaspi Рестораны" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(payments.getByRole("button", { name: "Halyk QR" })).toBeVisible();
-    await expect(payments.getByRole("button", { name: /Наличными|Картой/ })).toHaveCount(0);
-
-    // Two invoice banks are one choice, then the bank.
-    await payments.getByRole("button", { name: /Счёт в приложение банка/ }).click();
+    await expect(payments.getByRole("button", { name: "Kaspi Рестораны" })).toBeVisible();
+    await expect(payments.getByRole("button", { name: "Halyk Рестораны" })).toBeVisible();
+    await expect(payments.getByRole("button", { name: /Наличными|Картой|QR/ })).toHaveCount(0);
+    // The first option (an invoice here) is preselected, with its first bank.
+    const remote = payments.getByRole("button", { name: /^Удалённая оплата/ });
+    await expect(remote).toHaveAttribute("aria-pressed", "true");
     const banks = dialog.getByRole("group", { name: "Банк для счёта" });
     await expect(banks.getByRole("button", { name: "Kaspi" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await banks.getByRole("button", { name: "Halyk" }).click();
-    await expect(dialog.getByText(/счёт в приложение Halyk на ваш номер/)).toBeVisible();
+    await expect(dialog.getByText(/счёт в приложении Halyk на ваш номер/)).toBeVisible();
+
+    // Another method, then back: the bank starts over.
+    await payments.getByRole("button", { name: "Kaspi Рестораны" }).click();
+    await expect(banks).toHaveCount(0);
+    await remote.click();
+    await expect(banks.getByRole("button", { name: "Kaspi" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await banks.getByRole("button", { name: "Halyk" }).click();
 
     await fillContacts(page);
     const sent = page.waitForRequest(
@@ -260,17 +271,98 @@ test.describe("Самовывоз", () => {
     );
     await dialog.getByRole("button", { name: "Подтвердить заказ" }).click();
     const body = (await sent).postDataJSON();
-    expect(body.payment_method).toBe("remote");
-    expect(body.payment_bank).toBe("halyk");
+    expect(body.payment_method).toBe("remote_halyk");
+    expect(body).not.toHaveProperty("payment_bank");
+    expect(body.phone).toBe("+77778908877");
+    expect(body.items[0]).toMatchObject({ qty: 1, expected_price: "200.00" });
 
     // The order: the venue issues the invoice by hand; no payment link.
     const payment = dialog.getByRole("region", { name: "Оплата" });
     await expect(payment.getByText("Счёт в Halyk")).toBeVisible();
-    await expect(payment.getByText("Ждём счёт")).toBeVisible();
+    await expect(payment.getByText("Ожидайте счёт")).toBeVisible();
     await expect(
       payment.getByText(/на номер \+7 \(\d{3}\) \d{3} \d{2}-\d{2} на сумму 202,5/),
     ).toBeVisible();
     await expect(dialog.getByRole("link", { name: /Перейти к оплате/ })).toHaveCount(0);
+  });
+
+  test("время выдачи: слоты от бэка, в заказ уходит их starts_at", async ({ page }) => {
+    const requested: string[] = [];
+    await page.route("**/api/guest/public/q1-demo/pickup/slots/?*", (route) => {
+      const date = new URL(route.request().url()).searchParams.get("date")!;
+      requested.push(date);
+      const at = (time: string) => `${date}T${time}:00+05:00`;
+      return route.fulfill({
+        json: {
+          timezone: "Asia/Almaty",
+          slots: [
+            { starts_at: at("23:30"), available: false },
+            { starts_at: at("23:45"), available: true },
+          ],
+        },
+      });
+    });
+    await openVenue(page);
+    await addTea(page);
+    await page.getByRole("button", { name: /^Корзина:/ }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "К оформлению" }).click();
+    // Today and the days ahead of the venue (days_ahead falls back to 1 in the fixture).
+    await expect.poll(() => requested.length).toBe(2);
+    const slots = dialog.getByRole("group", { name: "Выберите время" });
+    await expect(slots.getByRole("button")).toHaveCount(1);
+    await expect(slots.getByRole("button", { name: /23:45/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The unavailable 23:30 is not offered.
+    await expect(slots.getByRole("button", { name: /23:30/ })).toHaveCount(0);
+    await fillContacts(page);
+    const sent = page.waitForRequest(
+      (r) => r.method() === "POST" && /\/pickup\/$/.test(new URL(r.url()).pathname),
+    );
+    await dialog.getByRole("button", { name: "Подтвердить заказ" }).click();
+    // Today's 23:45, or tomorrow's when today's has passed: the backend's own starts_at.
+    expect(requested.map((date) => `${date}T23:45:00+05:00`)).toContain(
+      (await sent).postDataJSON().pickup_at,
+    );
+  });
+
+  test("400: причина и поля от сервера; 409 способа оплаты: выбор сбрасывается", async ({
+    page,
+  }) => {
+    let answer = 400;
+    await page.route("**/api/guest/public/q1-demo/pickup/", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      return route.fulfill({
+        status: answer,
+        json:
+          answer === 400
+            ? {
+                detail: "Проверьте заполнение полей.",
+                code: "validation_error",
+                fields: { phone: ["Номер не обслуживается."] },
+              }
+            : { detail: "Способ оплаты недоступен.", code: "payment_method_unavailable" },
+      });
+    });
+    await openVenue(page);
+    await addTea(page);
+    await page.getByRole("button", { name: /^Корзина:/ }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "К оформлению" }).click();
+    await fillContacts(page);
+    await dialog.getByRole("button", { name: "Подтвердить заказ" }).click();
+    const alert = dialog.getByRole("alert");
+    await expect(alert).toContainText("Проверьте поля и выбранные добавки.");
+    await expect(alert).toContainText("Проверьте заполнение полей. Номер не обслуживается.");
+
+    answer = 409;
+    await dialog.getByRole("button", { name: "Подтвердить заказ" }).click();
+    await expect(alert).toContainText("Этот способ оплаты сейчас недоступен. Выберите другой.");
+    await expect(
+      dialog.getByRole("group", { name: "Способ оплаты" }).locator('[aria-pressed="true"]'),
+    ).toHaveCount(0);
   });
 
   test("оплата: счёт выставлен (payment_ready) — без ссылки, с подсказкой", async ({ page }) => {
@@ -297,8 +389,42 @@ test.describe("Самовывоз", () => {
     await expect(payment.getByText("Счёт выставлен в Kaspi")).toBeVisible();
     await expect(payment.getByText("Счёт выставлен", { exact: true })).toBeVisible();
     await expect(
+      page.locator("dialog[open]").getByRole("link", { name: /Перейти к оплате/ }),
+    ).toHaveCount(0);
+    await expect(
       payment.getByText(/Откройте приложение Kaspi и оплатите счёт на 630/),
     ).toBeVisible();
+  });
+
+  test("ссылка на оплату: только когда готова (payment_ready) и по HTTPS", async ({ page }) => {
+    let ready = false;
+    await page.route("**/api/guest/public/q1-demo/pickup/current/", (route) =>
+      route.fulfill({
+        json: {
+          ...pickupCurrent,
+          status: "accepted",
+          payment_method: "kaspi_qr",
+          payment_method_code: "kaspi_qr",
+          payment_ready: ready,
+          payment_url: "https://pay.example/order/1",
+        },
+      }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("mindtech.pickup.v1:http://127.0.0.1:18300:q1-demo", "a".repeat(64)),
+    );
+    await page.goto("/q1-demo/order");
+    const dialog = page.locator("dialog[open]");
+    const payment = dialog.getByRole("region", { name: "Оплата" });
+    await expect(payment.getByText("Kaspi Рестораны")).toBeVisible();
+    await expect(payment.getByText(/Ссылка на оплату появится здесь/)).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /Перейти к оплате/ })).toHaveCount(0);
+
+    ready = true;
+    await page.reload();
+    await expect(
+      page.locator("dialog[open]").getByRole("link", { name: /Перейти к оплате/ }),
+    ).toHaveAttribute("href", "https://pay.example/order/1");
   });
 
   test("отказ в отмене: причина от сервера в уведомлении", async ({ page }) => {

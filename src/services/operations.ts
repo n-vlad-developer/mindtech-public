@@ -22,7 +22,11 @@ export function ensureOwner(slug: string, kind: "pickup" | "reservations", fresh
   }
   return key;
 }
-/** Retrying a create always uses the same key and body, with a current lookup first. */
+/**
+ * Creates an order or a reservation once per owner key: a current/ lookup first (a retry
+ * after a failure finds what was already created), then the create. 201 is new, 200 the same
+ * key's existing one. Failures are never re-sent automatically.
+ */
 export async function createOperation<T>(
   slug: string,
   kind: "pickup" | "reservations",
@@ -35,16 +39,16 @@ export async function createOperation<T>(
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 404)) throw e;
   }
-  const send = () => post<T>(publicPath(slug, `${kind}/`), { ...body, owner_key: key });
   try {
-    return await send();
+    return await post<T>(publicPath(slug, `${kind}/`), { ...body, owner_key: key });
   } catch (e) {
     if (e instanceof ApiError && e.status < 500) throw e;
+    // A 5xx or a lost connection: the operation may exist. Look it up; never re-send by
+    // itself. Trying again is the guest's click, with the same key and body.
     try {
       return await current();
-    } catch (recovery) {
-      if (recovery instanceof ApiError && recovery.status === 404) return send();
-      throw recovery;
+    } catch {
+      throw e;
     }
   }
 }

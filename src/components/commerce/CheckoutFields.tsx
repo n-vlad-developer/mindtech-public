@@ -63,7 +63,7 @@ export function ContactFields() {
             autoComplete="tel-national"
             required
             inputMode="tel"
-            pattern={String.raw`\([0-9]{3}\) [0-9]{3} [0-9]{2}\-[0-9]{2}`}
+            pattern={String.raw`\([0-9]{3}\) [0-9]{3} [0-9]{2}-[0-9]{2}`}
             placeholder="(777) 890 88-77"
             value={formatPhone(digits)}
             onChange={(e) => {

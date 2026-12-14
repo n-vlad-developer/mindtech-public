@@ -4,7 +4,29 @@
   "pickup": {
     "available": true,
     "reason": null,
-    "payment_methods": ["card", "cash"],
+    "payment_methods": [
+      {
+        "code": "kaspi_qr",
+        "label": "Kaspi QR",
+        "logo": null,
+        "online": false,
+        "external_payment": true
+      },
+      {
+        "code": "remote_kaspi",
+        "label": "Удалённая оплата — Kaspi",
+        "logo": null,
+        "online": false,
+        "external_payment": false
+      },
+      {
+        "code": "remote_halyk",
+        "label": "Удалённая оплата — Halyk",
+        "logo": null,
+        "online": false,
+        "external_payment": false
+      }
+    ],
     "discount_percent": 10,
     "timezone": "Asia/Almaty"
   },

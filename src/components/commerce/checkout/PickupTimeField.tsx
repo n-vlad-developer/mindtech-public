@@ -6,21 +6,24 @@ import type { Bootstrap } from "../../../types/public-api";
 import { wallInput } from "../../../utils/order";
 import { preferredSlot } from "../../../utils/slots";
 import { TimeSlots } from "../TimeSlots";
-import { pickupSlotDays } from "./pickupSlots";
+import { pickupSlotDays, type SlotDay } from "./pickupSlots";
 import s from "../Commerce.module.css";
 
 /**
  * Day tabs (today, tomorrow, then weekday and date, as many as the venue allows) with slots
- * at the venue's step; a plain input when the venue has no schedule.
+ * from the backend (pickup/slots/), or computed at the venue's step for an older backend;
+ * a plain input when the venue has no schedule.
  */
 export function PickupTimeField({
   boot,
+  serverDays,
   value,
   onChange,
   day,
   onDayChange,
 }: {
   boot: Bootstrap;
+  serverDays: SlotDay[] | null;
   value: string;
   onChange: (value: string) => void;
   day: number;
@@ -39,7 +42,11 @@ export function PickupTimeField({
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   };
   const zone = boot.pickup.timezone;
-  const days = pickupSlotDays(boot, now);
+  // Backend times that have passed while the form is open are dropped; it re-checks on submit.
+  const current = wallInput(now, zone);
+  const days = serverDays
+    ? serverDays.map((d) => ({ ...d, slots: d.slots.filter((slot) => slot > current) }))
+    : pickupSlotDays(boot, now);
   const label = (
     <span className={s.pickupTimeLabel}>
       <CalendarDays size={18} /> {tr("Время выдачи")}
