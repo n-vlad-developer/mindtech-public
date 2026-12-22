@@ -356,3 +356,67 @@ test("menu items: by category order, then sort_order, then id", () => {
     [1, 2, 4, 5, 6, 7],
   );
 });
+
+test("modifiers: a required group starts on its free option; radios swap, checkboxes toggle", () => {
+  const mod = (id, price, is_available = true) => ({ id, name: `m${id}`, price, is_available });
+  const milk = {
+    id: 1,
+    name: "Молоко",
+    required: true,
+    min_select: 1,
+    max_select: 1,
+    items: [mod(1, "0.00"), mod(2, "300.00")],
+  };
+  const syrup = {
+    id: 2,
+    name: "Сироп",
+    required: false,
+    min_select: 0,
+    max_select: 2,
+    items: [mod(3, "150.00"), mod(4, "0.00")],
+  };
+  const paid = { ...milk, id: 3, items: [mod(5, "100.00"), mod(6, "200.00")] };
+  const soldOut = { ...milk, id: 4, items: [mod(7, "0.00", false), mod(8, "0.00")] };
+
+  assert.equal(math.singleChoice(milk), true);
+  assert.equal(math.singleChoice(syrup), false);
+  // Free default only in required groups; a paid one is never chosen for the guest.
+  assert.deepEqual(math.withDefaultModifiers([milk, syrup, paid, soldOut], {}), { 1: 1, 8: 1 });
+  // A choice already made is kept.
+  assert.deepEqual(math.withDefaultModifiers([milk], { 2: 1 }), { 2: 1 });
+
+  // Radio: replaces the choice and cannot be emptied by a second click.
+  assert.deepEqual(math.toggleModifier({ 1: 1 }, milk, 2), { 2: 1 });
+  assert.deepEqual(math.toggleModifier({ 2: 1 }, milk, 2), { 2: 1 });
+  // Checkbox: toggles.
+  assert.deepEqual(math.toggleModifier({}, syrup, 3), { 3: 1 });
+  assert.deepEqual(math.toggleModifier({ 3: 1, 4: 1 }, syrup, 3), { 4: 1 });
+  // Optional group of one: a second option swaps instead of being refused.
+  const one = { ...syrup, max_select: 1 };
+  assert.deepEqual(math.toggleModifier({ 3: 1 }, one, 4), { 4: 1 });
+  assert.deepEqual(math.toggleModifier({ 4: 1 }, one, 4), {});
+});
+
+test("phone: a typed digit never shifts the number; the country code is dropped", async () => {
+  const { phoneEdit, formatPhone } = await server.ssrLoadModule("/src/utils/phone.ts");
+  const full = "7471234567";
+  const shown = formatPhone(full); // (747) 123 45-67
+  // A slip in the middle of a full number: ignored, caret stays after the digit before it.
+  const mid = shown.slice(0, 7) + "9" + shown.slice(7);
+  assert.deepEqual(phoneEdit(full, mid, 8, "9"), { digits: full, count: 4 });
+  // An extra digit at the end: ignored too (it used to cut the first 7 and shift everything).
+  assert.deepEqual(phoneEdit(full, shown + "5", shown.length + 1, "5"), {
+    digits: full,
+    count: 10,
+  });
+  // A digit typed over a selected one replaces it.
+  assert.equal(phoneEdit(full, "(747) 123 45-6", 14, null).digits, "747123456");
+  assert.equal(phoneEdit("747123456", "(747) 123 45-68", 15, "8").digits, "7471234568");
+  // Country code typed into the empty field: 8, or 7 after "+". A first 7 alone is the number.
+  assert.deepEqual(phoneEdit("", "8", 1, "8"), { digits: "", count: 0 });
+  assert.deepEqual(phoneEdit("", "7", 1, "7", true), { digits: "", count: 0 });
+  assert.deepEqual(phoneEdit("", "7", 1, "7"), { digits: "7", count: 1 });
+  // Pasted or autofilled numbers with +7 or 8 in front.
+  assert.equal(phoneEdit("", "+7 747 123 45 67", 16, null).digits, full);
+  assert.equal(phoneEdit("", "87471234567", 11, null).digits, full);
+});

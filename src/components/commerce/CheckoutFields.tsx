@@ -1,5 +1,5 @@
-import { formatPhone, phoneDigits, phoneCaret } from "../../utils/phone";
-import { useState } from "react";
+import { formatPhone, phoneCaret, phoneEdit } from "../../utils/phone";
+import { useRef, useState } from "react";
 import { useT } from "../../i18n/strings";
 import s from "./Commerce.module.css";
 export function Consent({
@@ -46,6 +46,8 @@ export function Consent({
 }
 export function ContactFields() {
   const [digits, setDigits] = useState("");
+  // "+" typed into the empty field: the 7 that follows is the country code.
+  const plus = useRef(false);
   const tr = useT();
   return (
     <>
@@ -69,13 +71,17 @@ export function ContactFields() {
             onChange={(e) => {
               const input = e.currentTarget;
               const raw = input.value;
-              const rawDigits = raw.replace(/\D/g, "");
-              const prefix = rawDigits.length > 10 && /^[78]/.test(rawDigits) ? 1 : 0;
-              const count = Math.max(
-                0,
-                raw.slice(0, input.selectionStart ?? raw.length).replace(/\D/g, "").length - prefix,
+              const event = e.nativeEvent as InputEvent;
+              const typed =
+                event.inputType === "insertText" && event.data?.length === 1 ? event.data : null;
+              const { digits: next, count } = phoneEdit(
+                digits,
+                raw,
+                input.selectionStart ?? raw.length,
+                typed,
+                plus.current,
               );
-              const next = phoneDigits(raw);
+              plus.current = typed === "+" && !next;
               const formatted = formatPhone(next);
               setDigits(next);
               input.value = formatted;

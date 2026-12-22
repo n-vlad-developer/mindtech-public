@@ -41,7 +41,7 @@ export function CheckoutForm({ boot, checkout }: { boot: Bootstrap; checkout: Ch
             value={checkout.payment}
             onChange={checkout.setPayment}
           />
-          <Consent />
+          <Consent checked={checkout.agreed} onChange={checkout.setAgreed} />
         </fieldset>
       </form>
     </>

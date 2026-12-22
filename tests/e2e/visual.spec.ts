@@ -38,7 +38,10 @@ test.describe("Скриншоты @visual", () => {
     await ready(page);
     await expect(page).toHaveScreenshot("menu.png", { fullPage: true });
     await page.getByRole("button", { name: "Добавить Чай" }).first().click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Добавить Лимон" }).click();
+    await page
+      .locator("dialog[open]")
+      .getByRole("checkbox", { name: /^Лимон/ })
+      .click();
     await ready(page);
     await expect(page.locator("dialog[open]")).toHaveScreenshot("dish.png");
   });

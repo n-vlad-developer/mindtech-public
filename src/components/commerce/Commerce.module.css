@@ -869,14 +869,20 @@
 }
 .modifierGroup {
   margin-block: 26px;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
-.modifierGroup h3 {
+.modifierGroup legend {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+  padding: 0;
+  font-size: 1.17em;
+  font-weight: 700;
 }
-.modifierGroup h3 small {
+.modifierGroup legend small {
   font-weight: 500;
   font-size: 11px;
   color: var(--q1-accent);
@@ -891,6 +897,61 @@
   gap: 16px;
   padding-block: 14px;
   border-bottom: 1px solid var(--q1-line);
+  cursor: pointer;
+}
+.modifierRow[data-off] {
+  cursor: not-allowed;
+  color: var(--q1-text-faint);
+}
+
+/* Modifier marks: round for the one required choice, square for extras. */
+.choice {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--q1-line-hover);
+  border-radius: 7px;
+  background: var(--q1-surface-sunken);
+  cursor: inherit;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.choice[type="radio"] {
+  border-radius: 50%;
+}
+.modifierRow:hover .choice:enabled:not(:checked) {
+  border-color: var(--q1-accent-line);
+}
+.choice:checked {
+  border-color: var(--q1-accent);
+  background: var(--q1-accent);
+}
+.choice[type="radio"]:checked::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--q1-accent-ink);
+}
+.choice[type="checkbox"]:checked::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  border: solid var(--q1-accent-ink);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.choice:focus-visible {
+  outline: 2px solid var(--q1-accent);
+  outline-offset: 2px;
+}
+.choice:disabled {
+  opacity: 0.4;
 }
 .modifierRow small {
   display: block;
@@ -948,7 +1009,14 @@
   margin-left: 28px;
   margin-top: 8px;
 }
+/* An unavailable main action is plainly grey, not a dimmed accent: nothing to press yet. */
 .primary:disabled,
+.primary:disabled:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--q1-text-faint);
+  cursor: not-allowed;
+  transform: none;
+}
 .secondary:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -1293,10 +1361,6 @@ img.foodPhoto[data-loaded="fresh"] {
 .consent a {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-.primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 .paymentGroup > div,
 .timeChips {
@@ -2023,7 +2087,7 @@ img.foodPhoto[data-loaded="fresh"] {
   .modifierRow {
     gap: 12px;
   }
-  .modifierRow > div:first-child {
+  .modifierRow > span:first-child {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -3197,4 +3261,12 @@ img.foodPhoto[data-loaded="fresh"] {
 .dayTabs button:focus-visible {
   outline: 2px solid var(--q1-accent);
   outline-offset: 2px;
+}
+/* A floated legend leaves the fieldset's top border whole (it would otherwise sit in it). */
+.modifierGroup > legend {
+  float: left;
+  width: 100%;
+}
+.modifierGroup > legend + * {
+  clear: both;
 }

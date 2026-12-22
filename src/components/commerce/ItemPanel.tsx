@@ -5,7 +5,13 @@ import { useContent, useT } from "../../i18n/strings";
 import { useMoney } from "../../i18n/money";
 import { getModifiers } from "../../services/menu.service";
 import type { Item, ModifierGroup } from "../../types/public-api";
-import { modifierValid, cents } from "../../utils/order";
+import {
+  cents,
+  modifierValid,
+  singleChoice,
+  toggleModifier,
+  withDefaultModifiers,
+} from "../../utils/order";
 import { Modal } from "./Modal";
 import { FoodImage } from "./DishCard";
 import { useCommerce } from "./commerce-context";
@@ -29,6 +35,8 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
     getModifiers(slug, item.id, locale, ac.signal).then(
       (d) => {
         setGroups(d.modifier_groups);
+        // Kept choices survive a reload (a language switch); empty required groups get the default.
+        setSelected((p) => withDefaultModifiers(d.modifier_groups, p));
         setError(false);
       },
       () => {
@@ -80,49 +88,53 @@ export function ItemPanel({ item, close }: { item: Item; close: () => void }) {
           ) : groups === null ? (
             <p role="status">{tr("Загружаем меню…")}</p>
           ) : (
-            groups.map((g) => (
-              <section className={s.modifierGroup} key={g.id}>
-                <h3>
-                  {content(g.name)} {g.required && <small>{tr("Обязательно")}</small>}
-                </h3>
-                <p className={s.muted}>
-                  {tr("Выберите от")} {Math.max(g.min_select, g.required ? 1 : 0)}
-                  {g.max_select > 0 ? ` ${tr("до")} ${g.max_select}` : ""}
-                </p>
-                {g.items.map((m) => (
-                  <div className={s.modifierRow} key={m.id}>
-                    <div>
-                      {content(m.name)}
-                      <small>{money(Number(m.price), m.currency)}</small>
-                    </div>
-                    <div className={s.quantity}>
-                      <button
-                        disabled={!selected[m.id]}
-                        aria-label={`${tr("Убрать")} ${content(m.name)}`}
-                        onClick={() =>
-                          setSelected((p) => ({ ...p, [m.id]: Math.max(0, (p[m.id] || 0) - 1) }))
-                        }
-                      >
-                        <Minus size={16} />
-                      </button>
-                      <span>{selected[m.id] || 0}</span>
-                      <button
-                        aria-label={`${tr("Добавить")} ${content(m.name)}`}
-                        disabled={
-                          !m.is_available ||
-                          (selected[m.id] || 0) >= 99 ||
-                          (g.max_select > 0 &&
-                            g.items.reduce((n, m) => n + (selected[m.id] || 0), 0) >= g.max_select)
-                        }
-                        onClick={() => setSelected((p) => ({ ...p, [m.id]: (p[m.id] || 0) + 1 }))}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </section>
-            ))
+            groups.map((g) => {
+              // Required single choice: round radios. Extras: square checkboxes.
+              const single = singleChoice(g);
+              const count = g.items.reduce((n, m) => n + (selected[m.id] || 0), 0);
+              const full = g.max_select > 1 && count >= g.max_select;
+              return (
+                <fieldset className={s.modifierGroup} key={g.id}>
+                  <legend>
+                    {content(g.name)} {g.required && <small>{tr("Обязательно")}</small>}
+                  </legend>
+                  <p className={s.muted}>
+                    {single ? (
+                      tr("Выберите один вариант")
+                    ) : (
+                      <>
+                        {tr("Выберите от")} {Math.max(g.min_select, g.required ? 1 : 0)}
+                        {g.max_select > 0 ? ` ${tr("до")} ${g.max_select}` : ""}
+                      </>
+                    )}
+                  </p>
+                  {g.items.map((m) => {
+                    const on = Boolean(selected[m.id]);
+                    const off = !m.is_available || (!on && full);
+                    return (
+                      <label className={s.modifierRow} key={m.id} data-off={off || undefined}>
+                        <span>
+                          {content(m.name)}
+                          <small>
+                            {Number(m.price) > 0
+                              ? `+${money(Number(m.price), m.currency)}`
+                              : tr("Бесплатно")}
+                          </small>
+                        </span>
+                        <input
+                          className={s.choice}
+                          type={single ? "radio" : "checkbox"}
+                          name={`modifiers-${g.id}`}
+                          checked={on}
+                          disabled={off}
+                          onChange={() => setSelected((p) => toggleModifier(p, g, m.id))}
+                        />
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              );
+            })
           )}
           {canOrder && (
             <label className={s.itemNote}>

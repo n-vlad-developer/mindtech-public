@@ -162,7 +162,7 @@ export function CartPanel({
             </div>
             {checkout.open ? (
               <button
-                disabled={busy || !canOrder || !checkout.time}
+                disabled={busy || !canOrder || !checkout.time || !checkout.agreed}
                 className={s.primary}
                 type="submit"
                 form="checkout"

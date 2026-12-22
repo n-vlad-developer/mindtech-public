@@ -66,6 +66,8 @@ export function useCheckout({
   const [payment, setPayment] = useState("");
   const [time, setTime] = useState("");
   const [pickupDay, setPickupDay] = useState(0);
+  /** Personal data consent: the order cannot be placed until the guest ticks it. */
+  const [agreed, setAgreed] = useState(false);
 
   /**
    * Fresh bootstrap, menus and modifiers for every cart line. Unavailable dishes and
@@ -163,7 +165,7 @@ export function useCheckout({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || !agreed) return;
     const form = new FormData(event.currentTarget);
     if (!validPhone(String(form.get("phone")))) {
       setNotice("Проверьте номер телефона");
@@ -257,6 +259,8 @@ export function useCheckout({
     setTime,
     pickupDay,
     setPickupDay,
+    agreed,
+    setAgreed,
     start,
     submit,
   };

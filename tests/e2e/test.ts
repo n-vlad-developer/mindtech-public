@@ -36,7 +36,7 @@ export async function openVenue(page: Page) {
 export async function addTea(page: Page, portions = 1) {
   await page.getByRole("button", { name: "Добавить Чай" }).first().click();
   const dialog = page.locator("dialog[open]");
-  await dialog.getByRole("button", { name: "Добавить Лимон" }).click();
+  await dialog.getByRole("checkbox", { name: /^Лимон/ }).click();
   for (let i = 1; i < portions; i++)
     await dialog
       .getByRole("group", { name: "Количество" })

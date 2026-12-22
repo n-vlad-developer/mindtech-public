@@ -42,6 +42,49 @@ export function modifierValid(groups: ModifierGroup[], selected: Record<string, 
     );
   });
 }
+/** One option of a required single-choice group: shown as a radio, never left empty. */
+export function singleChoice(g: ModifierGroup): boolean {
+  return g.required && g.max_select === 1;
+}
+
+/**
+ * A required group starts on its free standard option (the first available one priced 0),
+ * unless the guest already picked something in it. Without a free option nothing is chosen
+ * for the guest: a paid default would raise the price unnoticed.
+ */
+export function withDefaultModifiers(
+  groups: ModifierGroup[],
+  selected: Record<string, number>,
+): Record<string, number> {
+  const next = { ...selected };
+  for (const g of groups) {
+    if (!g.required && g.min_select < 1) continue;
+    if (g.items.some((m) => next[m.id])) continue;
+    const free = g.items.find((m) => m.is_available && Number(m.price) === 0);
+    if (free) next[free.id] = 1;
+  }
+  return next;
+}
+
+/**
+ * Ticks or unticks one option. A radio replaces the group's choice; a checkbox in a group of
+ * at most one swaps too, so the guest never has to untick first; otherwise it toggles.
+ */
+export function toggleModifier(
+  selected: Record<string, number>,
+  g: ModifierGroup,
+  id: ModifierGroup["items"][number]["id"],
+): Record<string, number> {
+  const next = { ...selected };
+  if (next[id] && !singleChoice(g)) {
+    delete next[id];
+    return next;
+  }
+  if (g.max_select === 1) for (const m of g.items) delete next[m.id];
+  next[id] = 1;
+  return next;
+}
+
 export function newOwnerKey(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
     b.toString(16).padStart(2, "0"),

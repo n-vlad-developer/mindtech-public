@@ -26,7 +26,7 @@ test.describe("Меню и корзина", () => {
     const addToCart = dialog.getByRole("button", { name: /В корзину/ });
     // The "Добавки" group is required: nothing can be added without a lemon.
     await expect(addToCart).toBeDisabled();
-    await dialog.getByRole("button", { name: "Добавить Лимон" }).click();
+    await dialog.getByRole("checkbox", { name: /^Лимон/ }).click();
     await expect(addToCart).toBeEnabled();
     await expect(addToCart).toContainText("225");
     await dialog
@@ -41,6 +41,77 @@ test.describe("Меню и корзина", () => {
     await expect(added.getByText(/^Чай × 2 · 450/)).toBeVisible();
     await expect(page.locator("main article").first()).toContainText("В корзине: 2");
     await expect(page.getByRole("button", { name: /^Корзина: 2, 405/ })).toBeVisible();
+  });
+
+  test("добавки: обязательная — круглая с бесплатным по умолчанию, дополнительные — квадратные", async ({
+    page,
+  }) => {
+    const mod = (id: number, name: string, price: string) => ({
+      id,
+      name,
+      price,
+      currency: "KZT",
+      is_available: true,
+      sort_order: id,
+    });
+    await page.route("**/modifiers/*", (route) =>
+      route.fulfill({
+        json: {
+          item_id: 1,
+          modifier_groups: [
+            {
+              id: 11,
+              name: "Молоко",
+              required: true,
+              min_select: 1,
+              max_select: 1,
+              items: [mod(21, "Молоко 3.2%", "0.00"), mod(22, "Безлактозное", "300.00")],
+            },
+            {
+              id: 12,
+              name: "Сироп",
+              required: false,
+              min_select: 0,
+              max_select: 2,
+              items: [
+                mod(23, "Карамель", "150.00"),
+                mod(24, "Шоколад", "150.00"),
+                mod(25, "Ваниль", "150.00"),
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    await openVenue(page);
+    await page.getByRole("button", { name: "Добавить Чай" }).first().click();
+    const dialog = page.locator("dialog[open]");
+    const addToCart = dialog.getByRole("button", { name: /В корзину/ });
+
+    // Required: radios, the free standard is already chosen, so the dish can be added at once.
+    const regular = dialog.getByRole("radio", { name: /^Молоко 3\.2%/ });
+    const lactoseFree = dialog.getByRole("radio", { name: /^Безлактозное/ });
+    await expect(regular).toBeChecked();
+    await expect(dialog.getByRole("group", { name: /Молоко/ })).toContainText("Бесплатно");
+    await expect(addToCart).toBeEnabled();
+    await expect(addToCart).toContainText("200");
+    await lactoseFree.click();
+    await expect(lactoseFree).toBeChecked();
+    await expect(regular).not.toBeChecked();
+    await expect(addToCart).toContainText("500");
+
+    // Extras: checkboxes, up to two; the third waits until one is unticked.
+    const caramel = dialog.getByRole("checkbox", { name: /^Карамель/ });
+    const chocolate = dialog.getByRole("checkbox", { name: /^Шоколад/ });
+    const vanilla = dialog.getByRole("checkbox", { name: /^Ваниль/ });
+    await caramel.click();
+    await chocolate.click();
+    await expect(vanilla).toBeDisabled();
+    await expect(addToCart).toContainText("800");
+    await caramel.click();
+    await expect(caramel).not.toBeChecked();
+    await expect(vanilla).toBeEnabled();
+    await expect(addToCart).toContainText("650");
   });
 
   test("корзина: суммы со скидкой, количество, очистка с подтверждением", async ({ page }) => {
@@ -81,6 +152,45 @@ test.describe("Меню и корзина", () => {
 });
 
 test.describe("Самовывоз", () => {
+  test("кнопка заказа серая до согласия; телефон не сдвигается от лишней цифры", async ({
+    page,
+  }) => {
+    await openVenue(page);
+    await addTea(page);
+    await page.getByRole("button", { name: /^Корзина:/ }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", { name: "К оформлению" }).click();
+    await dialog.getByLabel("Ваше имя").fill("Тест");
+
+    const phone = dialog.getByRole("textbox", { name: "Телефон" });
+    // "+7" typed out of habit is the country code, not the start of the number.
+    await phone.pressSequentially("+77471234567");
+    await expect(phone).toHaveValue("(747) 123 45-67");
+    // A slip in the middle and at the end of a full number changes nothing.
+    await phone.press("End");
+    await phone.press("9");
+    await expect(phone).toHaveValue("(747) 123 45-67");
+    for (let i = 0; i < 6; i++) await phone.press("ArrowLeft");
+    await phone.press("5");
+    await expect(phone).toHaveValue("(747) 123 45-67");
+    // Fixing a digit: erase it and type the right one.
+    await phone.press("Backspace");
+    await phone.press("8");
+    await expect(phone).toHaveValue("(747) 128 45-67");
+    // 8 in front is dropped as well.
+    await phone.fill("");
+    await phone.pressSequentially("87011234567");
+    await expect(phone).toHaveValue("(701) 123 45-67");
+
+    const confirm = dialog.getByRole("button", { name: "Подтвердить заказ" });
+    await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveCSS("background-color", "rgba(255, 255, 255, 0.08)");
+    await dialog.getByRole("checkbox").check();
+    await expect(confirm).toBeEnabled();
+    await dialog.getByRole("checkbox").uncheck();
+    await expect(confirm).toBeDisabled();
+  });
+
   test("оформление, статус заказа, без дубля, отмена", async ({ page }) => {
     await openVenue(page);
     await addTea(page);
