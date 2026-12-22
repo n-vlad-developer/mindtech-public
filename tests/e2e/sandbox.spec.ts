@@ -25,7 +25,7 @@ test.describe("Тестовый режим", () => {
 
     // Nine taps are not enough.
     await tap(label, 9);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1000);
     await expect(label).toHaveText("Q1 · Engineered by MindTech");
     expect(await storedEnv(page)).toBeNull();
 
@@ -40,19 +40,30 @@ test.describe("Тестовый режим", () => {
     await expect(banner).toBeVisible();
 
     // Ten more: back to the live backend.
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1000);
     await Promise.all([page.waitForEvent("load"), tap(label, 10)]);
     await expect(label).toHaveText("Q1 · Engineered by MindTech");
     await expect(banner).toHaveCount(0);
     expect(await storedEnv(page)).toBeNull();
   });
 
+  test("обычный темп нажатий тоже включает, текст не выделяется", async ({ page }) => {
+    const label = page.locator("footer").getByText(/^Q1 · /);
+    for (let i = 0; i < 9; i++) {
+      await label.click();
+      await page.waitForTimeout(600);
+    }
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe("");
+    await Promise.all([page.waitForEvent("load"), label.click()]);
+    expect(await storedEnv(page)).toBe("sandbox");
+  });
+
   test("пауза между нажатиями начинает счёт заново", async ({ page }) => {
     const label = page.locator("footer").getByText(/^Q1 · /);
     await tap(label, 6);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1200);
     await tap(label, 6);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1000);
     await expect(label).toHaveText("Q1 · Engineered by MindTech");
     expect(await storedEnv(page)).toBeNull();
   });

@@ -26,9 +26,10 @@ function InstagramIcon() {
 }
 
 // Hidden live <-> sandbox switch, as in the dashboard: ten taps in a row on the attribution
-// line. A pause longer than TAP_GAP starts the count again.
+// line. A pause longer than TAP_GAP starts the count again: long enough for an ordinary
+// finger or mouse pace, short enough that ten stray clicks over a minute do nothing.
 const TAPS = 10;
-const TAP_GAP = 450;
+const TAP_GAP = 900;
 const apiEnv = readApiEnv();
 
 /**
@@ -64,6 +65,10 @@ export function Footer() {
           className={apiEnv === "sandbox" ? `${s.attribution} ${s.sandbox}` : s.attribution}
           lang="en"
           onClick={secretTap}
+          // A double or triple click would otherwise select the neighbouring footer text.
+          onMouseDown={(e) => {
+            if (e.detail > 1) e.preventDefault();
+          }}
         >
           {apiEnv === "sandbox"
             ? `Q1 · ${API_ENVS.sandbox.label} · ${API_ENVS.sandbox.host}`
