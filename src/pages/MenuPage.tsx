@@ -162,6 +162,7 @@ export function MenuPage({ query }: { query: string }) {
       </a>
       <section
         className={s.venueHero}
+        data-snow="cap"
         data-closed={hours.closed}
         data-has-cover={Boolean(cover && failedCover !== cover)}
       >

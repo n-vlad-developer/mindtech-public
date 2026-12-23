@@ -1,0 +1,12 @@
+/*
+ * Above the sticky header (20): under it, the header would blur the moving snow again on every
+ * frame. Below the phone cart button (25), notices and dialogs.
+ */
+.snow {
+  position: fixed;
+  z-index: 21;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

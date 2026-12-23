@@ -49,7 +49,7 @@ export function Footer() {
     switchApiEnv(apiEnv === "sandbox" ? "production" : "sandbox");
   }
   return (
-    <footer className={s.footer}>
+    <footer className={s.footer} data-snow="forest">
       <div className={s.inner}>
         <a
           className={s.brand}

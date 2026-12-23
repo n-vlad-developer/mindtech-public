@@ -21,6 +21,15 @@ const { pickupSlotDays } = await server.ssrLoadModule(
 const slots = await server.ssrLoadModule("/src/utils/slots.ts");
 const { firstArrival } = await server.ssrLoadModule("/src/components/commerce/booking/arrival.ts");
 
+test("New Year theme: from 23 December to the end of 14 January, Karaganda time", async () => {
+  const { isFestive } = await server.ssrLoadModule("/src/festive/season.ts");
+  const on = (time) => isFestive(Date.parse(time));
+  assert.equal(on("2026-12-22T23:59:59+05:00"), false);
+  assert.equal(on("2026-12-23T00:00:00+05:00"), true);
+  assert.equal(on("2027-01-14T23:59:59+05:00"), true);
+  assert.equal(on("2027-01-15T00:00:00+05:00"), false);
+});
+
 test("routes: catalog, venue, panels, malformed URLs", () => {
   assert.deepEqual(routes.parsePath("/"), { slug: "", panel: null });
   assert.deepEqual(routes.parsePath("/myata/"), { slug: "myata", panel: null });

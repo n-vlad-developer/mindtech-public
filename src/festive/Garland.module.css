@@ -1,0 +1,183 @@
+/* Under the sticky header (20), above the page: Clodik walks in front of it for a moment. */
+.stage {
+  --cook: 50px;
+  --ladder: 76px;
+  --floor: 134px;
+  position: absolute;
+  z-index: 15;
+  inset: 0 0 auto;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Clips only the sides (Clodik waits there); the glass is free to fall. */
+.layer {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 220px;
+  overflow: clip;
+}
+
+.wire {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+}
+.wire path {
+  fill: none;
+  stroke: #2f4a35;
+  stroke-width: 2.5;
+}
+.wire ellipse {
+  fill: #eef6fc;
+}
+
+/* The tap area is wider than the glass. */
+.bulb {
+  position: absolute;
+  width: 32px;
+  height: 36px;
+  margin-left: -16px;
+  padding: 0 7px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bulb[data-bulb="broken"] {
+  cursor: default;
+}
+
+.hang {
+  position: relative;
+  display: block;
+  transform-origin: 50% 0;
+  animation: sway 3.4s ease-in-out var(--delay) infinite alternate;
+}
+.hang svg {
+  position: relative;
+  width: 18px;
+  height: 29px;
+  overflow: visible;
+}
+
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bulb), transparent);
+  opacity: 0.4;
+  animation: twinkle 2.8s ease-in-out var(--delay) infinite;
+}
+.bulb[data-bulb="broken"] .glow {
+  display: none;
+}
+
+.glass {
+  fill: var(--bulb);
+  animation: light 2.8s ease-in-out var(--delay) infinite;
+}
+.shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.socket {
+  fill: #2d5a3c;
+}
+.thread {
+  stroke: #1c3a27;
+  stroke-width: 1.4;
+}
+.stub {
+  fill: rgb(200 220 235 / 0.28);
+  stroke: rgb(220 235 245 / 0.65);
+  stroke-width: 0.8;
+}
+.filament {
+  fill: none;
+  stroke: #ffb35c;
+  stroke-width: 1;
+}
+
+@media (hover: hover) {
+  .bulb[data-bulb="lit"]:hover .hang {
+    animation: nudge 700ms ease-in-out infinite alternate;
+  }
+}
+
+.cook {
+  position: absolute;
+  top: var(--floor);
+  left: 0;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+}
+.cook[data-on] {
+  visibility: visible;
+}
+
+@media (max-width: 767px) {
+  .stage {
+    --cook: 44px;
+    --ladder: 66px;
+    --floor: 112px;
+  }
+  .hang svg {
+    width: 15px;
+    height: 24px;
+  }
+  .bulb {
+    height: 30px;
+    padding: 0 8.5px;
+  }
+  .glow {
+    top: 15px;
+    width: 52px;
+    height: 52px;
+    margin: -26px;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes nudge {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.12;
+  }
+}
+@keyframes light {
+  50% {
+    fill-opacity: 0.62;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hang,
+  .glow,
+  .glass,
+  .bulb[data-bulb="lit"]:hover .hang {
+    animation: none;
+  }
+}

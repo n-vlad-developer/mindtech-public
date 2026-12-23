@@ -126,6 +126,7 @@ export function Header({ ready, query, onQueryChange, searchMode, venues }: Head
       <div className={s.inner}>
         <a
           className={s.brand}
+          data-snow="hat"
           href="/"
           aria-label={tr("Q1 Pickup and Delivery by Mind Technology — на главную")}
         >

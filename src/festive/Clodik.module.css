@@ -1,0 +1,150 @@
+/* The parent (.cook in Garland.module.css) moves along the floor; its origin is the feet. */
+.figure {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--cook) / -2);
+  width: var(--cook);
+  height: var(--cook);
+}
+
+.body {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.5));
+}
+[data-dir="left"] .body {
+  transform: scaleX(-1);
+}
+
+.armUp {
+  display: none;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+[data-pose="fix"] .armUp {
+  display: inline;
+  animation: screw 260ms steps(2) infinite alternate;
+}
+[data-pose="fix"] .armRight {
+  display: none;
+}
+
+.eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: blink 3.2s steps(1) infinite;
+}
+
+[data-pose="run"] .figure {
+  animation: bob 180ms ease-in-out infinite alternate;
+}
+[data-pose="run"] .legsA,
+[data-pose="climb"] .legsA {
+  animation: step 180ms steps(1) infinite;
+}
+[data-pose="run"] .legsB,
+[data-pose="climb"] .legsB {
+  animation: step 180ms steps(1) -90ms infinite;
+}
+[data-pose="climb"] .armLeft {
+  animation: step 180ms steps(1) infinite;
+}
+[data-pose="climb"] .armRight {
+  animation: step 180ms steps(1) -90ms infinite;
+}
+[data-pose="cheer"] .body {
+  animation: hop 380ms var(--ease-out) infinite alternate;
+}
+[data-pose="cheer"] .armLeft,
+[data-pose="cheer"] .armRight {
+  transform: translateY(-5px);
+}
+
+/* Carried level behind the back, stood up under a bulb. */
+.ladder {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--ladder) * -0.132);
+  width: calc(var(--ladder) * 0.263);
+  height: var(--ladder);
+  max-width: none;
+  transform: translateY(calc(var(--ladder) * 0.5 - var(--cook) * 0.36)) rotate(90deg);
+  transition: transform 260ms var(--ease-out);
+}
+[data-ladder="up"] .ladder {
+  transform: none;
+}
+
+.say {
+  position: absolute;
+  bottom: calc(var(--cook) * 0.62);
+  width: max-content;
+  max-width: 136px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff;
+  color: #16181a;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.7);
+  animation: pop 220ms var(--ease-out);
+}
+.say[data-side="right"] {
+  left: calc(var(--cook) * 0.62);
+  border-bottom-left-radius: 2px;
+}
+.say[data-side="left"] {
+  right: calc(var(--cook) * 0.62);
+  border-bottom-right-radius: 2px;
+}
+
+@keyframes step {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes bob {
+  to {
+    margin-bottom: 3px;
+  }
+}
+@keyframes hop {
+  to {
+    translate: 0 -12px;
+  }
+}
+@keyframes screw {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+@keyframes blink {
+  94% {
+    transform: scaleY(0.2);
+  }
+  98% {
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure *,
+  [data-pose] .figure,
+  .body,
+  .say {
+    animation: none !important;
+  }
+}

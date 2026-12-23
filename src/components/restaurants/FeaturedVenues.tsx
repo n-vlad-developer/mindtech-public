@@ -51,6 +51,7 @@ export function FeaturedVenues({ venues }: { venues: Restaurant[] }) {
   return (
     <section
       className={s.carousel}
+      data-snow="cap"
       aria-label={tr("В центре внимания")}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

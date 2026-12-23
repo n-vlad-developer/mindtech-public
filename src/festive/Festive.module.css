@@ -1,0 +1,12 @@
+/* No z-index here: the snow and the garland inside take their own layers of the page. */
+.strip {
+  position: relative;
+  flex: none;
+  height: 54px;
+}
+
+@media (max-width: 767px) {
+  .strip {
+    height: 36px;
+  }
+}

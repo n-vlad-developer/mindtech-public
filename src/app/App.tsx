@@ -6,6 +6,7 @@ import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { Q1Loader } from "../components/ui/Q1Loader";
 import { Toaster } from "../components/ui/Toaster";
+import { Festive } from "../festive/Festive";
 import { useRestaurants } from "../hooks/useRestaurants";
 import { useSplash } from "../hooks/useSplash";
 import { useT } from "../i18n/strings";
@@ -58,6 +59,7 @@ function Shell() {
           searchMode={slug ? "dishes" : "venues"}
           venues={state.status === "success" ? state.restaurants : null}
         />
+        <Festive />
         {slug ? (
           <Suspense fallback={<main id="main" className="container" aria-busy="true" />}>
             <MenuPage query={query} />

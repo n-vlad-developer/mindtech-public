@@ -44,7 +44,11 @@ export function RestaurantCard({ restaurant, priority = false }: RestaurantCardP
     : null;
 
   return (
-    <a className={`${s.card} ${hours.closed ? s.closed : ""}`} href={restaurant.menuUrl}>
+    <a
+      className={`${s.card} ${hours.closed ? s.closed : ""}`}
+      data-snow="cap"
+      href={restaurant.menuUrl}
+    >
       <div className={s.media}>
         {hasCover ? (
           <img

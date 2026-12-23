@@ -642,6 +642,13 @@ export const strings = {
   Загрузка: ["Жүктелуде", "Loading", "加载中"],
   "Все возможности": ["Барлық мүмкіндік", "Every service", "所有服务"],
   "в одном QR": ["бір QR-кодта", "in one QR", "尽在一个二维码"],
+  "Ой-ой, бегу чинить!": ["Ойбай, жөндеуге жүгірдім!", "Uh-oh, on my way!", "哎呀，马上来修！"],
+  "Ну вот, опять!": ["Міне, тағы да!", "Oh no, not again!", "哎，又坏了！"],
+  "Готово! С Новым годом!": [
+    "Дайын! Жаңа жылыңызбен!",
+    "All fixed! Happy New Year!",
+    "修好了！新年快乐！",
+  ],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TextKey = keyof typeof strings;

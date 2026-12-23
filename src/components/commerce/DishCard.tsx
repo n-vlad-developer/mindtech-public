@@ -69,7 +69,7 @@ export function DishCard({ dish }: { dish: Item }) {
   const plainKey = JSON.stringify([dish.id, [], ""]);
   const stepper = !dish.has_modifiers && dishLines.length === 1 && dishLines[0].key === plainKey;
   return (
-    <article className={s.dish}>
+    <article className={s.dish} data-snow="cap">
       <button
         className={s.dishImage}
         onClick={() => openDish(dish)}

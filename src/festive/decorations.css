@@ -1,0 +1,61 @@
+/*
+ * New Year decorations of existing blocks. The blocks only carry a `data-snow` mark; without
+ * this file and `data-festive` on <html> (set by FestiveTheme) the marks do nothing.
+ */
+
+/* A cold winter glow at the top of the page. */
+:root[data-festive] body {
+  background-image: radial-gradient(90% 100% at 50% 0, rgb(74 132 190 / 0.2), transparent);
+  background-repeat: no-repeat;
+  background-size: 100% 760px;
+}
+
+/* Snow lying on the top edge of cards and banners; their rounded corners clip it. */
+:root[data-festive] [data-snow="cap"]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  /* A pixel less than the tile: scaled screens bleed its white top edge into the last row. */
+  height: 13px;
+  background: url("./snow-cap.svg") 0 0 / 180px 14px repeat-x;
+  pointer-events: none;
+}
+
+/* Santa's hat on the Q1 mark. */
+:root[data-festive] [data-snow="hat"] {
+  position: relative;
+}
+:root[data-festive] [data-snow="hat"]::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: -13px;
+  width: 34px;
+  height: 27px;
+  background: url("./santa-hat.svg") center / contain no-repeat;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+/* A night forest above the footer. */
+:root[data-festive] [data-snow="forest"]::before {
+  content: "";
+  display: block;
+  height: 120px;
+  background: url("./forest.svg") 50% 100% / 720px 120px repeat-x;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  :root[data-festive] [data-snow="hat"]::after {
+    top: -3px;
+    left: -10px;
+    width: 26px;
+    height: 21px;
+  }
+  :root[data-festive] [data-snow="forest"]::before {
+    height: 90px;
+    background-size: 540px 90px;
+  }
+}
