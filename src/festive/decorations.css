@@ -47,14 +47,44 @@
   pointer-events: none;
 }
 
-/* The New Year MindTech logo in the footer; the ordinary one comes back when the season ends. */
+/*
+ * The MindTech logo in the footer, the same as on guest.mindtech.kz: bulbs on the lines of the
+ * mark, Santa's hat on top of it, icy letters. The logo itself stays the ordinary one.
+ */
 :root[data-festive] [data-snow="logo"] {
-  width: 150px;
-  height: 79px;
-  background: url("./mindtech-new-year.webp") center / contain no-repeat;
+  position: relative;
 }
-:root[data-festive] [data-snow="logo"] > * {
-  display: none;
+:root[data-festive] [data-snow="logo"]::before,
+:root[data-festive] [data-snow="logo"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+:root[data-festive] [data-snow="logo"]::before {
+  top: 2px;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  background: url("./logo-lights.svg") center / contain no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-festive] [data-snow="logo"]::before {
+    background-image: url("./logo-lights.svg#still");
+  }
+}
+:root[data-festive] [data-snow="logo"]::after {
+  top: -8px;
+  left: 3px;
+  width: 27px;
+  height: 21px;
+  background: url("./santa-hat.svg") center / contain no-repeat;
+  transform: rotate(-18deg) scaleX(-1);
+}
+:root[data-festive] [data-snow="logo"] > span {
+  color: transparent;
+  background: linear-gradient(178deg, #fff 30%, #bfe6ff 52%, #6fbdf5 78%, #d9f1ff);
+  background-clip: text;
+  filter: drop-shadow(0 0 5px rgb(110 190 255 / 0.45));
 }
 @media (hover: hover) {
   :root[data-festive] [data-snow="logo"]:hover {

@@ -27,32 +27,31 @@ test.describe("Новогодняя тема", () => {
     await expect(page.locator("dialog[open]")).toBeVisible();
   });
 
-  test("в подвале новогоднее лого, в полночь 15 января обычное возвращается само", async ({
-    page,
-  }) => {
+  test("лого в подвале наряжено, в полночь 15 января снова обычное", async ({ page }) => {
     await page.clock.install({ time: new Date("2027-01-14T23:59:00+05:00") });
     await openVenue(page);
     const logo = footerLogo(page);
-    await expect(logo).toHaveCSS("background-image", /mindtech-new-year/);
-    await expect(logo.locator("img")).toBeHidden();
-    await expect(logo.getByText("MindTech")).toBeHidden();
+    const letters = logo.getByText("MindTech");
+    // The bulbs and Santa's hat are drawn over the ordinary logo.
+    const drawn = () =>
+      logo.evaluate((el) => ["::before", "::after"].map((p) => getComputedStyle(el, p).content));
+    await expect.poll(drawn).toEqual(['""', '""']);
+    await expect(letters).toHaveCSS("background-clip", "text");
     await page.clock.fastForward("01:30"); // the page stays open past midnight
-    await expect(logo).toHaveCSS("background-image", "none");
-    await expect(logo.locator("img")).toBeVisible();
-    await expect(logo.getByText("MindTech")).toBeVisible();
+    await expect.poll(drawn).toEqual(["none", "none"]);
+    await expect(letters).toHaveCSS("background-clip", "border-box");
   });
 
   test("после 14 января темы нет и её код не скачивается", async ({ page }) => {
     const loaded: string[] = [];
     page.on("request", (r) => {
-      if (/FestiveTheme|Garland|Snow|new-year/.test(r.url())) loaded.push(r.url());
+      if (/FestiveTheme|Garland|Snow/.test(r.url())) loaded.push(r.url());
     });
     await at(page, "2027-01-15T00:00:00+05:00");
     await openVenue(page);
     await page.waitForTimeout(500);
     await expect(bulbs(page)).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-festive");
-    await expect(footerLogo(page).getByText("MindTech")).toBeVisible();
     expect(loaded).toEqual([]);
   });
 });
