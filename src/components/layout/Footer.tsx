@@ -53,6 +53,7 @@ export function Footer() {
       <div className={s.inner}>
         <a
           className={s.brand}
+          data-snow="logo"
           href={mindtechLinks.site}
           target="_blank"
           rel="noopener noreferrer"

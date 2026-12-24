@@ -47,6 +47,21 @@
   pointer-events: none;
 }
 
+/* The New Year MindTech logo in the footer; the ordinary one comes back when the season ends. */
+:root[data-festive] [data-snow="logo"] {
+  width: 150px;
+  height: 79px;
+  background: url("./mindtech-new-year.webp") center / contain no-repeat;
+}
+:root[data-festive] [data-snow="logo"] > * {
+  display: none;
+}
+@media (hover: hover) {
+  :root[data-festive] [data-snow="logo"]:hover {
+    filter: brightness(1.12);
+  }
+}
+
 @media (max-width: 767px) {
   :root[data-festive] [data-snow="hat"]::after {
     top: -3px;
